@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { GanttChart } from '../features/scheduling/GanttChart'
+import { ProcessThreadCompare } from '../features/scheduling/ProcessThreadCompare'
 import { ProcessTableInput } from '../features/scheduling/ProcessTableInput'
 import { useScheduleCompare, useSchedulingAlgorithms } from '../features/scheduling/useSchedule'
 import { cn } from '../lib/cn'
@@ -31,20 +32,21 @@ export function SchedulingPage() {
   return (
     <main className="container-page pb-24">
       <header className="max-w-[44em] pt-14">
-        <p className="text-label uppercase text-ink-3">操作系统</p>
+        <p className="text-label uppercase text-ink-3">进程管理</p>
         <h1 className="mt-3 text-display-2 text-ink">
-          进程怎么排队<span className="text-accent">，</span>又怎么卡死
+          进程怎么排队<span className="text-accent">，</span>线程怎么卡死
         </h1>
         <p className="mt-5 text-body-lg text-ink-2">
-          两块内容：一块是 CPU 怎么在多个进程之间分配时间，
-          一块是多个线程抢同一批资源时为什么会互相锁死。
-          两块都能单步回放，每一步的状态都看得见。
+          三块内容：先分清进程和线程，再看 CPU 怎么在多个进程之间分配时间，
+          最后看多个线程抢同一批资源时为什么会互相锁死。
+          后两块都能单步回放，每一步的状态都看得见。
         </p>
       </header>
 
-      {/* 两个子板块的入口：这是"目录"，不是内容 */}
+      {/* 子板块的入口：这是"目录"，不是内容 */}
       <nav aria-label="板块" className="mt-9 flex flex-wrap gap-3">
         {[
+          { to: '#concepts', label: '进程与线程', hint: '资源分配单位 vs 调度单位' },
           { to: '#scheduling', label: '调度算法', hint: 'FCFS / SJF / 优先级 / 时间片轮转' },
           { to: '#deadlock', label: '进程同步 · 死锁', hint: '交叉加锁 vs 统一加锁顺序' },
         ].map((item) => (
@@ -67,7 +69,22 @@ export function SchedulingPage() {
         ))}
       </nav>
 
-      {/* ── 子板块一：调度算法 ───────────────────────────── */}
+      {/* ── 子板块一：进程与线程 ─────────────────────────── */}
+      <section id="concepts" className="mt-14 scroll-mt-24">
+        <div className="flex items-baseline gap-3 border-b border-line pb-3">
+          <h2 className="text-h1 text-ink">进程与线程</h2>
+          <span className="font-mono text-data text-ink-3">Process &amp; Thread</span>
+        </div>
+        <p className="mt-4 max-w-[42em] text-body text-ink-2">
+          这一节不跑模拟，只是先把这个板块的建模单位说清楚——
+          因为下面两个实验，一个用进程、一个用线程。
+        </p>
+        <div className="mt-6">
+          <ProcessThreadCompare />
+        </div>
+      </section>
+
+      {/* ── 子板块二：调度算法 ───────────────────────────── */}
       <section id="scheduling" className="mt-14 scroll-mt-24">
         <div className="flex items-baseline gap-3 border-b border-line pb-3">
           <h2 className="text-h1 text-ink">调度算法</h2>
@@ -192,7 +209,7 @@ export function SchedulingPage() {
           ))}
         </div>
       </section>
-    {/* ── 子板块二：进程同步 · 死锁 ─────────────────────── */}
+    {/* ── 子板块三：进程同步 · 死锁 ─────────────────────── */}
       <section id="deadlock" className="mt-20 scroll-mt-24 border-t border-line pt-12">
         <div className="flex items-baseline gap-3">
           <h2 className="text-h1 text-ink">进程同步 · 死锁</h2>

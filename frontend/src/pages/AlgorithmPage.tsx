@@ -324,7 +324,7 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
 
       {/* 主舞台 + 代码/步骤。两栏各自粘住，右栏锁定视口高度，
           保证「舞台 / 代码 / 解说」三者在同一屏内。 */}
-      <div className="mt-5 grid items-stretch gap-6 lg:min-h-[660px] lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_480px]">
+      <div data-work-area className="mt-5 grid items-stretch gap-6 lg:min-h-[660px] lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_480px]">
         <div className="space-y-3 lg:sticky lg:top-[84px] lg:self-start">
           {run && step ? (
             <>

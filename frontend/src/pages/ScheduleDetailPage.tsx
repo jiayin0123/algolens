@@ -83,6 +83,10 @@ export function ScheduleDetailPage() {
     <main className="container-page pb-24">
       <nav aria-label="面包屑" className="flex items-center gap-2 pt-8 text-body-sm text-ink-3">
         <Link to="/scheduling" className="transition-colors hover:text-ink">
+          进程管理
+        </Link>
+        <span aria-hidden>/</span>
+        <Link to="/scheduling#scheduling" className="transition-colors hover:text-ink">
           调度算法
         </Link>
         <span aria-hidden>/</span>

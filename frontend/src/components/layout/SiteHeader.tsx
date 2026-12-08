@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+﻿import { Link, useLocation } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { ThemeToggle } from '../../features/theme/ThemeToggle'
 import { cn } from '../../lib/cn'
@@ -8,7 +8,7 @@ const NAV = [
   { to: '/algorithms', label: '算法库', matches: ['/algorithms'] },
   { to: '/functions', label: '函数实验室', matches: ['/functions'] },
   // 调度和死锁同属进程管理，合并成一个入口，避免顶级导航越挂越多
-  { to: '/scheduling', label: '操作系统', matches: ['/scheduling', '/deadlock'] },
+  { to: '/scheduling', label: '进程管理', matches: ['/scheduling', '/deadlock'] },
 ] as const
 
 export function SiteHeader({

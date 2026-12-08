@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+﻿import { useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { DeadlockStage } from '../features/deadlock/DeadlockStage'
@@ -68,7 +68,7 @@ export function DeadlockPage() {
     <main className="container-page pb-24">
       <nav aria-label="面包屑" className="flex items-center gap-2 pt-8 text-body-sm text-ink-3">
         <Link to="/scheduling" className="transition-colors hover:text-ink">
-          操作系统
+          进程管理
         </Link>
         <span aria-hidden>/</span>
         <span>进程同步</span>

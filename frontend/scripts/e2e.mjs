@@ -593,7 +593,7 @@ check(
   `FCFS ${grabWait(fcfsMetrics)} vs SJF ${grabWait(sjfMetrics)}`,
 )
 
-// ── 死锁（挂在操作系统入口下，不是顶级导航）────────────────
+// ── 死锁（挂在进程管理入口下，不是顶级导航）────────────────
 await page.goto(`${BASE}/scheduling`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1800)
 
@@ -606,12 +606,18 @@ check(
   navLabels.join(' / '),
 )
 check(
-  '操作系统页含死锁板块',
+  '进程管理页含死锁板块',
   (await page.locator('#deadlock').count()) === 1,
   '',
 )
 check(
-  '操作系统页含死锁入口卡片',
+  '进程管理页含进程与线程板块',
+  (await page.locator('#concepts').count()) === 1 &&
+    (await page.locator('#concepts table tbody tr').count()) === 5,
+  '',
+)
+check(
+  '进程管理页含死锁入口卡片',
   (await page.locator('a[href^="/deadlock/"]').count()) === 2,
   '',
 )
@@ -622,7 +628,7 @@ await page.waitForTimeout(1500)
 const activeNav = await page.evaluate(
   () => document.querySelector('header nav a[aria-current="page"]')?.textContent.trim() ?? null,
 )
-check('死锁页高亮「操作系统」', activeNav === '操作系统', String(activeNav))
+check('死锁页高亮「进程管理」', activeNav === '进程管理', String(activeNav))
 
 check('死锁页渲染线程卡片', (await page.locator('[data-thread-card]').count()) === 2, '')
 check('死锁页渲染锁卡片', (await page.locator('[data-lock-card]').count()) === 2, '')
