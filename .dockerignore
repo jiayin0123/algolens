@@ -10,10 +10,8 @@
 
 frontend/dist
 frontend/shots
-frontend/scripts
 backend/tests
 docs
-scripts
 
 *.md
 !README.md

@@ -1,0 +1,16 @@
+# Render 蓝图：仓库根放这个文件，Render 会自动识别。
+# 用的是根目录的 Dockerfile（多阶段：Node 构建前端 → Python 运行时）。
+services:
+  - type: web
+    name: algolens
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # 离国内最近的是新加坡；免费实例也支持改区域
+    region: singapore
+    # 健康检查通过才算部署成功，避免"容器起来了但页面是坏的"
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ALGOLENS_HOST
+        value: 0.0.0.0
