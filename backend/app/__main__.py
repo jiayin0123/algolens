@@ -20,13 +20,18 @@ def main() -> None:
     port = int(os.getenv("ALGOLENS_PORT") or os.getenv("PORT") or "8000")
     reload_flag = os.getenv("ALGOLENS_RELOAD", "0") == "1"
 
-    dist = Path(__file__).resolve().parents[2] / "frontend" / "dist" / "index.html"
+    # 必须和 main.py 用同一套路径逻辑，否则容器里会打印"未找到前端"的假警报
+    dist_dir = Path(
+        os.getenv("ALGOLENS_DIST")
+        or str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
+    )
+    dist = dist_dir / "index.html"
     if dist.exists():
-        print(f"[algolens] 同时托管前端产物：{dist.parent}")
+        print(f"[algolens] 同时托管前端产物：{dist_dir}")
         print(f"[algolens] 打开 http://{host}:{port}")
     else:
-        print("[algolens] 未找到 frontend/dist，只提供 API")
-        print("[algolens] 构建前端：cd frontend && pnpm build")
+        print(f"[algolens] 未找到前端产物（{dist_dir}），只提供 API")
+        print("[algolens] 本地构建：cd frontend && pnpm build")
         print(f"[algolens] 接口文档：http://{host}:{port}/docs")
 
     uvicorn.run(
