@@ -1,0 +1,19 @@
+# 构建镜像时不需要的东西：本地依赖、测试数据、截图、文档
+.git
+.gitignore
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+
+frontend/dist
+frontend/shots
+frontend/scripts
+backend/tests
+docs
+scripts
+
+*.md
+!README.md

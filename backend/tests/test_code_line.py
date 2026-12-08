@@ -1,0 +1,125 @@
+"""行号完整性（L4 护栏）——对注册表里的每个算法都跑一遍。
+
+两件事：
+1. 任何 step 指向的行都必须是一行 tracer 调用；
+2. 算法里每一行 tracer 调用，都必须至少被某一帧引用到（覆盖率）。
+   第 2 条能抓出"改了代码但忘了记录"这类静默缺陷。
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from app.algorithms.base import ArrayParams
+from app.algorithms.registry import list_specs
+from app.services.executor import execute
+
+# 每个算法都要跑这三种输入：只跑一种的话，某些分支行永远不会被引用
+INPUTS = [
+    [9, 8, 7, 6, 5, 4, 3, 2, 1],  # 逆序：走 swap / 早退
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],  # 已有序：走"不用动"的分支
+    [5, 2, 8, 1, 9, 3, 7, 4, 6],  # 混合：两条路径都会走到
+]
+
+TERMINAL_CALLS = ("trace.done", "trace.found", "trace.missed")
+
+# 只认"函数调用"，不认属性访问（trace.items 不是一次追踪）
+TRACE_CALL = re.compile(r"trace\.\w+\(")
+
+# 非数组类算法的参数：同时覆盖成功与失败两条路径
+EXTRA_CASES: dict[str, list[dict]] = {
+    "binary-search": [
+        {"items": [1, 3, 5, 7, 9], "target": 5},
+        {"items": [1, 3, 5, 7, 9], "target": 999},
+    ],
+    # 三条路径都要覆盖：正常配对 / 空栈遇右括号 / 类型不匹配 / 扫描完还剩左括号
+    "stack": [
+        {"text": "{[()]}"},
+        {"text": ")([]"},
+        {"text": "({[)]"},
+        {"text": "(()"},
+    ],
+    "queue": [{"n": 5, "k": 2}],
+    "linked-list": [{"items": [1, 2, 3]}],
+    "bst": [{"items": [5, 2, 8, 1, 9]}],
+    "heap": [{"items": [3, 9, 2, 7, 5]}],
+    # 带环、带权重的图：覆盖"邻居已访问"和"找到更短路径"两个分支
+    "bfs": [{"edges": "A-B,A-C,B-D,C-D,D-E", "start": "A"}],
+    "dfs": [{"edges": "A-B,A-C,B-D,C-D,D-E", "start": "A"}],
+    "dijkstra": [{"edges": "A-B:4,A-C:2,B-C:1,B-D:5,C-D:8,C-E:10,D-E:2", "start": "A"}],
+    # 生成树类：这张图里 A-C 权重 3 比 A-B+B-C 贵，会被跳过
+    "prim": [
+        {"edges": "A-B:2,A-C:3,B-C:1,B-D:4,C-D:5", "start": "A"},
+        # 不连通的分量：覆盖"找不到可连的边"这条提前收尾路径
+        {"edges": "A-B:1,C-D:2", "start": "A"},
+    ],
+    "kruskal": [{"edges": "A-B:2,A-C:3,B-C:1,B-D:4,C-D:5", "start": "A"}],
+    "linear-search": [
+        {"items": [5, 3, 8, 1], "target": 8},
+        {"items": [5, 3, 8, 1], "target": 999},
+    ],
+    "topological-sort": [
+        {"edges": "A-B,A-C,B-D,C-D", "start": "A"},
+        # 有环：覆盖"入度永远降不到 0"的失败分支
+        {"edges": "A-B,B-C,C-A", "start": "A"},
+    ],
+    "bellman-ford": [
+        {"edges": "A-B:4,A-C:5,C-B:-3,B-D:2", "start": "A"},
+        # 不可达节点：覆盖"距离仍是 None"的分支
+        {"edges": "A-B:1,C-D:1", "start": "A"},
+    ],
+}
+
+
+@pytest.fixture(params=list_specs(), ids=lambda spec: spec.slug)
+def spec(request):
+    return request.param
+
+
+def run_cases(spec):
+    """按算法类别构造输入，返回若干次执行结果。"""
+    if spec.slug in EXTRA_CASES:
+        return [execute(spec, spec.params_model(**case)) for case in EXTRA_CASES[spec.slug]]
+
+    results = []
+    for items in INPUTS:
+        results.append(execute(spec, ArrayParams(items=items)))
+    return results
+
+
+def is_trace_call(line: str) -> bool:
+    return bool(TRACE_CALL.search(line))
+
+
+def test_every_tracer_line_is_referenced(spec):
+    referenced: set[int] = set()
+    code_lines: list[str] = []
+
+    for response in run_cases(spec):
+        code_lines = response.code.lines
+        referenced |= {step.code_line for step in response.steps}
+
+    tracer_lines = {index + 1 for index, line in enumerate(code_lines) if is_trace_call(line)}
+    assert tracer_lines, f"{spec.slug}: 源码里找不到任何 tracer 调用"
+    assert tracer_lines <= referenced, (
+        f"{spec.slug}: 有 {len(tracer_lines - referenced)} 行 tracer 调用从未被引用："
+        f"{sorted(tracer_lines - referenced)}"
+    )
+
+
+def test_terminal_call_is_reached(spec):
+    """至少有一次执行走到了收尾调用。"""
+    responses = run_cases(spec)
+    assert all(response.steps[-1].event_type == "done" for response in responses)
+
+
+def test_code_block_starts_at_def(spec):
+    response = run_cases(spec)[0]
+    assert response.code.lines[0].startswith("def ")
+
+
+def test_filename_matches_slug(spec):
+    response = run_cases(spec)[0]
+    assert response.filename == f"{spec.slug.replace('-', '_')}.py"

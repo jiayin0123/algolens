@@ -1,0 +1,5 @@
+# 运行时依赖（不含测试工具）。
+# 开发环境的完整依赖见 requirements-dev.txt。
+fastapi==0.128.0
+uvicorn[standard]==0.40.0
+pydantic==2.12.4

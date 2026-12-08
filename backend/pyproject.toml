@@ -1,0 +1,14 @@
+[project]
+name = "algolens-backend"
+version = "0.1.0"
+description = "AlgoLens 算法执行与步骤记录服务"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

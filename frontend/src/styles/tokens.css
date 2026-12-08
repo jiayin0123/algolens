@@ -1,0 +1,229 @@
+/* ==========================================================================
+   AlgoLens — Design Tokens
+   唯一颜色来源。任何组件都不得写死 hex，必须引用这里的语义 token。
+   亮色为默认主题；[data-theme="dark"] 覆盖同一批变量，切换时无重排。
+   ========================================================================== */
+
+/* 中文标题字体：Noto Sans SC 的可变子集（OFL）。
+   由 scripts/subset-fonts.py 在构建期生成，只包含页面实际用到的字符，
+   16.9 MB → 约 100 KB。文案改动后 build 会自动重跑，不会缺字。 */
+@font-face {
+  font-family: 'Noto Sans SC Subset';
+  src: url('../assets/fonts/noto-sans-sc-subset.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ── 表面 ───────────────────────────────────────────── */
+  --canvas: #fbfaf8;
+  --canvas-subtle: #f5f3ef;
+  --surface: #ffffff;
+  --surface-sunken: #f2efea;
+  --surface-hover: #f7f5f1;
+
+  /* ── 线条 ───────────────────────────────────────────── */
+  --border: #e6e2da;
+  --border-strong: #d6d1c6;
+
+  /* ── 文字 ───────────────────────────────────────────── */
+  /* 三级文字均通过 WCAG AA（在 --canvas 与 --canvas-subtle 上实测 ≥ 4.5:1） */
+  --text: #1a1917;
+  --text-secondary: #4f4c45;
+  --text-tertiary: #6f6a60;
+
+  /* ── 强调 ───────────────────────────────────────────── */
+  --accent: #5b5bd6;
+  --accent-hover: #5151cd;
+  --accent-subtle: #eeeefe;
+  --accent-contrast: #ffffff;
+
+  /* ── 语义 ───────────────────────────────────────────── */
+  --success: #0d9488;
+  --success-subtle: #e6f6f4;
+  --warning: #b45309;
+  --warning-subtle: #fdf3e7;
+  --danger: #be123c;
+  --danger-subtle: #fdeef1;
+
+  /* 文字态：贴在 -subtle 底色上时用这三个。
+     直接拿 --success 当文字色只有 3.36:1，达不到 12px 小字的 4.5 要求。 */
+  --success-ink: #0f766e;
+  --warning-ink: #92400e;
+  --danger-ink: #9f1239;
+
+  /* ── 可视化语义（须与 DESIGN_SYSTEM §1.3 一致）───────── */
+  --viz-default: #cfc9be;
+  --viz-compare: #d97706;
+  --viz-swap: #e11d48;
+  --viz-pivot: #5b5bd6;
+  --viz-sorted: #0d9488;
+  --viz-visited: #0284c7;
+  --viz-path: #7c3aed;
+
+  /* ── 阴影（暗色下退化为 none，靠边框表达层级）───────── */
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.04);
+  --shadow-panel: 0 1px 2px rgb(28 25 23 / 0.04), 0 8px 24px -12px rgb(28 25 23 / 0.1);
+  --shadow-float: 0 2px 4px rgb(28 25 23 / 0.05), 0 24px 48px -24px rgb(28 25 23 / 0.18);
+  --inset-highlight: inset 0 0 0 0 transparent;
+
+  /* ── 动效 ───────────────────────────────────────────── */
+  --dur-fast: 100ms;
+  --dur-base: 160ms;
+  --dur-slow: 220ms;
+  --dur-page: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ── 布局 ───────────────────────────────────────────── */
+  --header-h: 64px;
+  /* 全站统一一个容器宽度：页头、页脚、各页面共用同一条左边缘。
+     分两档会导致算法详情页（宽）和页头（窄）对不齐。 */
+  --container: 1560px;
+  --container-wide: 1560px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #111110;
+  --canvas-subtle: #191918;
+  --surface: #1c1c1b;
+  --surface-sunken: #232322;
+  --surface-hover: #262624;
+
+  --border: #2e2d2b;
+  --border-strong: #3d3b37;
+
+  --text: #eeeeec;
+  --text-secondary: #b6b3aa;
+  --text-tertiary: #8e8a82;
+
+  --accent: #8b88f0;
+  --accent-hover: #9d9af2;
+  --accent-subtle: #1b1b33;
+  --accent-contrast: #ffffff;
+
+  --success: #2dd4bf;
+  --success-subtle: #102926;
+  --warning: #fbbf24;
+  --warning-subtle: #2a2110;
+  --danger: #fb7185;
+  --danger-subtle: #2c1418;
+
+  --success-ink: #2dd4bf;
+  --warning-ink: #fbbf24;
+  --danger-ink: #fb7185;
+
+  --viz-default: #3a3833;
+  --viz-compare: #fbbf24;
+  --viz-swap: #fb7185;
+  --viz-pivot: #8e8cf0;
+  --viz-sorted: #2dd4bf;
+  --viz-visited: #38bdf8;
+  --viz-path: #c4b5fd;
+
+  --shadow-soft: none;
+  --shadow-panel: none;
+  --shadow-float: none;
+  --inset-highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+/* ── 映射到 Tailwind 工具类（inline 保证运行时切换生效）────────────── */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-subtle: var(--canvas-subtle);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-secondary);
+  --color-ink-3: var(--text-tertiary);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
+
+  --color-viz-default: var(--viz-default);
+  --color-viz-compare: var(--viz-compare);
+  --color-viz-swap: var(--viz-swap);
+  --color-viz-pivot: var(--viz-pivot);
+  --color-viz-sorted: var(--viz-sorted);
+  --color-viz-visited: var(--viz-visited);
+  --color-viz-path: var(--viz-path);
+
+  --font-sans:
+    'Inter Variable', 'Noto Sans SC Subset', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei',
+    system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-float: var(--shadow-float);
+
+  /* 字阶：字号 / 行高 / 字距 / 字重 成对定义 */
+  --text-display-1: clamp(2.6rem, 4.6vw, 4.25rem);
+  --text-display-1--line-height: 1.06;
+  --text-display-1--letter-spacing: -0.03em;
+  --text-display-1--font-weight: 600;
+
+  --text-display-2: clamp(2rem, 3.2vw, 3rem);
+  --text-display-2--line-height: 1.1;
+  --text-display-2--letter-spacing: -0.025em;
+  --text-display-2--font-weight: 600;
+
+  --text-h1: 2rem;
+  --text-h1--line-height: 1.25;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 600;
+
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.33;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 600;
+
+  --text-h3: 1.1875rem;
+  --text-h3--line-height: 1.45;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 600;
+
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.76;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.73;
+
+  --text-body-sm: 0.84375rem;
+  --text-body-sm--line-height: 1.63;
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.33;
+  --text-label--letter-spacing: 0.06em;
+  --text-label--font-weight: 500;
+
+  --text-data: 0.8125rem;
+  --text-data--line-height: 1.54;
+}

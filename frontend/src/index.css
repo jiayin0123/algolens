@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+/* 字体自托管，不走任何 CDN（国内可用性 + 隐私） */
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@import './styles/tokens.css';
+@import './styles/base.css';

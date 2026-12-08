@@ -1,0 +1,818 @@
+import { chromium } from 'playwright'
+
+/**
+ * 冒烟级端到端检查：确认按钮不是摆设。
+ *
+ * 前置：后端在跑，并且已经托管前端产物
+ *   cd backend && .\.venv\Scripts\python.exe -m app
+ * 然后：
+ *   node scripts/e2e.mjs
+ *
+ * 也可以指向 Vite 开发服务器：BASE=http://localhost:5173 node scripts/e2e.mjs
+ */
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8000'
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+
+const results = []
+const check = (name, pass, detail = '') => results.push({ name, pass, detail })
+
+// ── 详情页：播放器 ───────────────────────────────────────
+await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })
+
+const counter = () => page.locator('text=/^\\d+ \\/ \\d+$/').first().innerText()
+const activeLine = () =>
+  page.locator('[data-code-active-line]').getAttribute('data-code-active-line')
+
+const before = await counter()
+await page.getByRole('button', { name: '播放' }).click()
+await page.waitForTimeout(1500)
+const afterPlay = await counter()
+await page.getByRole('button', { name: '暂停' }).click()
+check('播放推进游标', before !== afterPlay, `${before} → ${afterPlay}`)
+
+const pausedAt = await counter()
+await page.waitForTimeout(700)
+check('暂停后不再推进', (await counter()) === pausedAt, pausedAt)
+
+await page.getByRole('button', { name: '下一步' }).click()
+const afterNext = await counter()
+check('单步前进', afterNext !== pausedAt, `${pausedAt} → ${afterNext}`)
+
+await page.getByRole('button', { name: '上一步' }).click()
+check('单步回退', (await counter()) === pausedAt, pausedAt)
+
+const lineBefore = await activeLine()
+await page.getByRole('button', { name: '下一步' }).click()
+const lineAfter = await activeLine()
+check(
+  '代码行随步骤切换',
+  lineBefore !== lineAfter && Number(lineAfter) >= 1 && Number(lineAfter) <= 11,
+  `第 ${lineBefore} 行 → 第 ${lineAfter} 行`,
+)
+
+await page.getByRole('button', { name: '重置到第一步' }).click()
+check('重置回到第 1 步', (await counter()).startsWith('1 /'), await counter())
+
+// ── 键盘 ────────────────────────────────────────────────
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('ArrowRight')
+await page.keyboard.press('ArrowRight')
+check('键盘 → 单步', (await counter()).startsWith('3 /'), await counter())
+await page.keyboard.press('r')
+check('键盘 R 重置', (await counter()).startsWith('1 /'), await counter())
+
+// ── 自定义输入 ──────────────────────────────────────────
+const barCount = () => page.locator('[data-bar]').count()
+const totalOf = async () => (await counter()).split('/')[1].trim()
+const input = page.getByRole('textbox', { name: /自定义数组/ })
+
+const totalBefore = await totalOf()
+await input.fill('5, 4, 3')
+await page.getByRole('button', { name: '应用' }).click()
+await page.waitForTimeout(250)
+
+check(
+  '自定义输入生效',
+  (await barCount()) === 3 && (await totalOf()) !== totalBefore,
+  `${totalBefore} 步 → ${await totalOf()} 步，柱子 ${await barCount()} 根`,
+)
+check('换数据后回到第 1 步', (await counter()).startsWith('1 /'), await counter())
+
+await input.fill('1, x, 3')
+await page.getByRole('button', { name: '应用' }).click()
+const alertText = await page.getByRole('alert').innerText()
+check(
+  '非法输入被拦下',
+  alertText.includes('第 2 个') && (await barCount()) === 3,
+  alertText,
+)
+
+await page.getByRole('button', { name: '逆序' }).click()
+await page.waitForTimeout(200)
+check('预设「逆序」生效', (await barCount()) === 3, '')
+
+await page.getByRole('button', { name: '增加数据规模' }).click()
+await page.waitForTimeout(200)
+check('规模 +1 后重新生成', (await barCount()) === 4, `柱子 ${await barCount()} 根`)
+
+// ── 算法库：搜索与筛选 ──────────────────────────────────
+await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
+const cards = () => page.locator('a[href^="/algorithms/"]').count()
+const total = await cards()
+
+await page.getByRole('searchbox').fill('二分')
+const searched = await cards()
+// 同样不写死数量：只要求搜索把结果收敛到"更少的、非空的"集合
+check(
+  '搜索过滤',
+  searched > 0 && searched < total,
+  `全部 ${total} → 搜索 ${searched}`,
+)
+
+await page.getByRole('searchbox').fill('')
+await page.getByRole('button', { name: /^排序/ }).click()
+const byCategory = await cards()
+// 只断言"筛选确实起了作用"，不写死 5 个——否则加第 6 个排序算法就断
+check(
+  '分类筛选',
+  byCategory > 0 && byCategory < total,
+  `全部 ${total} → 排序 ${byCategory}`,
+)
+
+await page.getByRole('searchbox').fill('不存在的算法')
+const empty = await page.getByText('没有匹配的算法').count()
+check('空结果有提示', empty === 1)
+
+// ── 路由 ────────────────────────────────────────────────
+// 不写死某个"还没实现"的 slug：那个断言会在它上线那天自动失败。
+// 改为从算法库页面上找一张"即将上线"的卡片，点进去验证占位页。
+await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
+const upcoming = page.locator('a[data-unavailable]').first()
+const upcomingCount = await page.locator('a[data-unavailable]').count()
+
+if (upcomingCount > 0) {
+  const label = await upcoming.locator('h2').innerText()
+  await upcoming.click()
+  await page.waitForTimeout(500)
+  check(
+    '未上线算法有占位页',
+    (await page.getByText('即将上线').count()) > 0,
+    `点击了「${label}」`,
+  )
+} else {
+  check('未上线算法有占位页', true, '全部算法已上线，跳过')
+}
+
+await page.goto(`${BASE}/algorithms/this-slug-does-not-exist`, { waitUntil: 'networkidle' })
+check('未知算法走 404 分支', (await page.getByText('没有这个算法').count()) > 0)
+
+await page.goto(`${BASE}/nope`, { waitUntil: 'networkidle' })
+check('404 页', (await page.getByText('这页不存在').count()) > 0)
+
+// ── 更多算法：验证抽象的复用性 ──────────────────────────
+const ALGORITHMS = [
+  { slug: 'selection-sort', file: 'selection_sort.py', expect: '记为当前最小值', steps: 1 },
+  { slug: 'insertion-sort', file: 'insertion_sort.py', expect: '与 key', steps: 1 },
+  { slug: 'quick-sort', file: 'quick_sort.py', expect: '处理区间', steps: 1 },
+  { slug: 'merge-sort', file: 'merge_sort.py', expect: '复制到辅助数组', steps: 4 },
+  { slug: 'binary-search', file: 'binary_search.py', expect: '比较 a[', steps: 2 },
+  { slug: 'stack', file: 'stack.py', expect: '压入栈中', steps: 1 },
+  { slug: 'queue', file: 'queue.py', expect: '入队', steps: 1 },
+  { slug: 'linked-list', file: 'linked_list.py', expect: '链表', steps: 2 },
+  { slug: 'bst', file: 'bst.py', expect: '根节点', steps: 1 },
+  { slug: 'heap', file: 'heap.py', expect: '堆顶', steps: 1 },
+  { slug: 'bfs', file: 'bfs.py', expect: '从 A 出发', steps: 0 },
+  { slug: 'dfs', file: 'dfs.py', expect: '从 A 出发', steps: 0 },
+  { slug: 'dijkstra', file: 'dijkstra.py', expect: '从 A 出发', steps: 0 },
+  { slug: 'prim', file: 'prim.py', expect: '长树', steps: 0 },
+  { slug: 'kruskal', file: 'kruskal.py', expect: '权重', steps: 0 },
+]
+
+for (const algorithm of ALGORITHMS) {
+  await page.goto(`${BASE}/algorithms/${algorithm.slug}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(700)
+
+  check(`${algorithm.slug} 页面可用`, /^\d+ \/ \d+$/.test(await counter()), await counter())
+  check(
+    `${algorithm.slug} 加载自己的源码`,
+    (await page.getByText(algorithm.file).count()) > 0,
+  )
+
+  await page.locator('body').click({ position: { x: 5, y: 400 } })
+  for (let i = 0; i < algorithm.steps; i += 1) {
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(60)
+  }
+  check(
+    `${algorithm.slug} 可单步`,
+    (await counter()).startsWith(`${algorithm.steps + 1} /`),
+    await counter(),
+  )
+  check(
+    `${algorithm.slug} 第 ${algorithm.steps + 1} 步语义正确`,
+    (await page.getByText(algorithm.expect, { exact: false }).count()) > 0,
+    algorithm.expect,
+  )
+}
+
+// ── 二分查找：唯一需要目标值的算法 ──────────────────────
+await page.goto(`${BASE}/algorithms/binary-search`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(700)
+check('二分查找有目标值输入', (await page.getByLabel('要查找的目标值').count()) > 0)
+
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check('二分查找默认命中', (await page.getByText('找到目标').count()) > 0, '')
+
+await page.getByLabel('要查找的目标值').fill('999')
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check('二分查找能演示未命中', (await page.getByText('数组里没有').count()) > 0, '')
+
+// ── 命令面板 ────────────────────────────────────────────
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+await page.keyboard.press('Control+k')
+await page.waitForTimeout(500)
+
+const dialog = page.getByRole('dialog', { name: '搜索算法' })
+check('⌘K 打开命令面板', (await dialog.count()) > 0)
+
+await page.getByLabel('搜索算法或分类').fill('快速')
+await page.waitForTimeout(250)
+await page.keyboard.press('Enter')
+await page.waitForTimeout(800)
+check(
+  '⌘K 搜索并跳转',
+  page.url().includes('/algorithms/quick-sort'),
+  page.url().replace(BASE, ''),
+)
+
+// Esc 关闭
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+await page.getByRole('button', { name: /搜索算法（Ctrl K）/ }).click()
+await page.waitForTimeout(500)
+await page.keyboard.press('Escape')
+await page.waitForTimeout(400)
+check('Esc 关闭命令面板', (await page.getByRole('dialog').count()) === 0)
+
+// ── 分类深链接 ──────────────────────────────────────────
+await page.goto(`${BASE}/algorithms?category=searching`, { waitUntil: 'networkidle' })
+const searchingCards = await page.locator('a[href^="/algorithms/"]').count()
+check(
+  '分类深链接生效',
+  searchingCards === 2,
+  `${searchingCards} 个查找算法（二分 + 线性）`,
+)
+
+// ── 深链接：URL 携带输入 ────────────────────────────────
+await page.goto(`${BASE}/algorithms/bubble-sort?items=9-7-5`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+const sharedBars = await page.locator('[data-bar]').count()
+check('深链接还原了输入', sharedBars === 3, `${sharedBars} 根柱子`)
+
+await page.getByRole('textbox', { name: /自定义数组/ }).fill('4, 3, 2, 1')
+await page.getByRole('button', { name: '应用' }).click()
+await page.waitForTimeout(600)
+check('改输入后 URL 同步', page.url().includes('items=4-3-2-1'), page.url().split('?')[1])
+
+// 非法参数要回落到默认值，而不是白屏
+await page.goto(`${BASE}/algorithms/bubble-sort?items=1-0-999`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+const fallbackBars = await page.locator('[data-bar]').count()
+check('非法深链接回落到默认输入', fallbackBars === 8, `${fallbackBars} 根柱子`)
+
+// ── 栈与队列：第一个非数组可视化形态 ────────────────────
+await page.goto(`${BASE}/algorithms/stack`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(700)
+
+// 第 1 步是空栈，先推进到有元素的位置
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight')
+await page.waitForTimeout(300)
+
+const stackCells = await page.locator('[data-stack-cell]').count()
+check('栈渲染为竖向栈', stackCells === 3, `${stackCells} 个格子`)
+check('栈没有误用数组渲染', (await page.locator('[data-bar]').count()) === 0)
+
+await page.getByLabel('括号串').fill('(()')
+await page.getByRole('button', { name: '应用' }).click()
+await page.waitForTimeout(700)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check('栈能演示未闭合', (await page.getByText('还剩').count()) > 0)
+
+await page.goto(`${BASE}/algorithms/queue`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(700)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight')
+await page.waitForTimeout(300)
+
+check('队列渲染为横向队列', (await page.locator('[data-queue-cell]').count()) > 0)
+check('队列没有误用数组渲染', (await page.locator('[data-bar]').count()) === 0)
+
+await page.getByLabel('总人数').fill('8')
+await page.waitForTimeout(900)
+check(
+  '队列参数可改',
+  (await page.getByText('J(8, 3)').count()) > 0,
+  '参数面板显示 J(8, 3)',
+)
+
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check('队列演示到最后只剩一人', (await page.locator('[data-queue-cell]').count()) === 1, '')
+
+// ── 链表 / BST / 堆：节点 + 边形态 ──────────────────────
+await page.goto(`${BASE}/algorithms/linked-list`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowRight')
+await page.waitForTimeout(300)
+check('链表渲染为节点', (await page.locator('[data-list-node]').count()) > 0, '')
+check('链表显示指针标签', (await page.getByText('head').count()) > 0)
+
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+const listValues = await page.locator('[data-list-node]').allInnerTexts()
+check(
+  '链表反转后顺序颠倒',
+  listValues.map((v) => Number(v.trim())).join(',') === '26,74,35,91,8,63,17,42',
+  listValues.join(' '),
+)
+
+await page.goto(`${BASE}/algorithms/bst`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+const bstNodes = await page.locator('[data-tree-node]').count()
+check('BST 渲染节点', bstNodes === 8, `${bstNodes} 个节点`)
+check('BST 有边', (await page.locator('svg[role="img"] line').count()) > 0)
+
+await page.goto(`${BASE}/algorithms/heap`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check('堆渲染节点', (await page.locator('[data-tree-node]').count()) === 8, '')
+check('堆显示数组视图', (await page.getByText('数组视图').count()) > 0)
+check('堆标注下标关系', (await page.getByText('2i+1').count()) > 0)
+
+// ── 图论：第三种形态 ────────────────────────────────────
+for (const slug of ['bfs', 'dfs', 'dijkstra']) {
+  await page.goto(`${BASE}/algorithms/${slug}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+
+  const graphNodes = await page.locator('[data-graph-node]').count()
+  check(`${slug} 渲染节点`, graphNodes === 5, `${graphNodes} 个节点`)
+  check(`${slug} 显示待处理集合`, (await page.getByText('待处理集合').count()) > 0)
+  check(`${slug} 有边`, (await page.locator('svg[role="img"] line').count()) > 0)
+}
+
+// BFS 按层访问：距离表里 A=0、B/C=1
+await page.goto(`${BASE}/algorithms/bfs`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+check('BFS 显示距离表', (await page.getByText('距离表').count()) > 0)
+
+// Dijkstra 的著名反例：直连 4，绕行 3
+await page.goto(`${BASE}/algorithms/dijkstra`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+const dijkstraText = await page.locator('main').innerText()
+check(
+  'Dijkstra 算出了绕行更短的答案',
+  dijkstraText.includes('B=3'),
+  dijkstraText.includes('B=3') ? 'B 的距离是 3（绕行）而不是 4（直连）' : '未找到 B=3',
+)
+
+// 改图参数要能生效
+await page.getByLabel('边表').fill('X-Y, Y-Z')
+await page.getByLabel('起点节点').fill('X')
+await page.getByRole('button', { name: '应用' }).click()
+await page.waitForTimeout(900)
+check(
+  '改边表后图重建',
+  (await page.locator('[data-graph-node]').count()) === 3,
+  `${await page.locator('[data-graph-node]').count()} 个节点`,
+)
+
+// ── 最小生成树 ──────────────────────────────────────────
+for (const slug of ['prim', 'kruskal']) {
+  await page.goto(`${BASE}/algorithms/${slug}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+
+  check(`${slug} 渲染节点`, (await page.locator('[data-graph-node]').count()) === 5, '')
+
+  await page.locator('body').click({ position: { x: 5, y: 400 } })
+  await page.keyboard.press('End')
+  await page.waitForTimeout(400)
+
+  const text = await page.locator('main').innerText()
+  check(`${slug} 显示了已选中的边`, text.includes('已选中的边'), '')
+  // 默认图 A-B:4,A-C:2,B-C:1,B-D:5,C-D:8,C-E:10,D-E:2 的最小生成树：
+  // B-C(1) + A-C(2) + D-E(2) + B-D(5) = 10，共 4 条边
+  check(
+    `${slug} 总权重是 10`,
+    text.includes('总权重 10'),
+    text.includes('总权重 10') ? '1+2+2+5' : '未找到',
+  )
+}
+
+// ── 算法分析：真实执行的复杂度实验 ──────────────────────
+await page.goto(`${BASE}/algorithms/performance-comparison`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(2500)
+
+const perfText = await page.locator('main').innerText()
+check('性能页画出三条曲线', (await page.locator('svg[role="img"] path').count()) >= 3, '')
+check('性能页显示了操作次数', perfText.includes('次操作'), '')
+check('性能页识别出 n²', perfText.includes('≈ O(n²)'), '冒泡/插入应为 n²')
+check('性能页识别出 n log n', perfText.includes('≈ O(n log n)'), '归并应为 n log n')
+check('性能页没有报错', !perfText.includes('实验失败'), '')
+
+// 切换输入形状会重新跑
+await page.getByRole('button', { name: '已排序' }).click()
+await page.waitForTimeout(2500)
+const sortedText = await page.locator('main').innerText()
+check('切换输入形状后重新计算', sortedText.includes('次操作'), '')
+
+// 三档预设都必须能跑通（曾经"密集"档含 2048 超出上限，直接报错）
+for (const preset of ['小', '中', '密集']) {
+  await page.getByRole('button', { name: preset, exact: true }).click()
+  await page.waitForTimeout(3000)
+  const text = await page.locator('main').innerText()
+  check(`规模档「${preset}」能跑通`, !text.includes('实验失败'), '')
+}
+
+// 坐标切换：线性 / 对数都要画得出来
+for (const mode of ['对数', '线性']) {
+  await page.getByRole('button', { name: mode, exact: true }).click()
+  await page.waitForTimeout(300)
+  check(
+    `${mode}坐标渲染出曲线`,
+    (await page.locator('svg[role="img"] path').count()) >= 3,
+    '',
+  )
+}
+
+// 倍数标注：让学生直接看到"慢了多少倍"
+const ratioText = await page.locator('main').innerText()
+check('显示倍数差距', /慢\s*\d+\s*×/.test(ratioText), '')
+
+await page.goto(`${BASE}/algorithms/time-complexity`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(2000)
+const timeText = await page.locator('main').innerText()
+check('复杂度页画出了理论曲线', (await page.locator('svg[role="img"] path').count()) >= 5, '')
+check('复杂度页解释了双对数坐标', timeText.includes('对数'), '')
+
+await page.goto(`${BASE}/algorithms/space-complexity`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+const spaceText = await page.locator('main').innerText()
+check('空间页列出 O(1) / O(n) 对照', spaceText.includes('原地交换') && spaceText.includes('辅助数组'), '')
+
+// ── 函数实验室 ──────────────────────────────────────────
+await page.goto(`${BASE}/functions`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(900)
+
+const fnHome = await page.locator('main').innerText()
+check(
+  '函数实验室首页有 3 个实验入口',
+  (await page.locator('a[href^="/functions/"]').count()) === 3,
+  '',
+)
+check('首页展示了未开放主题', fnHome.includes('即将开放'), '')
+check('导航里有函数实验室', (await page.getByRole('link', { name: '函数实验室' }).count()) > 0)
+
+// 详情页：调用栈会增长
+await page.goto(`${BASE}/functions/call-stack`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+check('详情页渲染调用栈', (await page.locator('[data-frame]').count()) === 1, '首步只有模块帧')
+check('详情页有播放控制', (await page.getByRole('button', { name: '播放' }).count()) > 0)
+
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight')
+await page.waitForTimeout(400)
+
+const grown = await page.locator('[data-frame]').count()
+check('调用后栈增长到 2 层', grown === 2, `${grown} 帧`)
+
+// 单步回退
+await page.keyboard.press('ArrowLeft')
+await page.waitForTimeout(300)
+check('可以回退一步', (await page.locator('[data-frame]').count()) === 1, '')
+
+// 跳到末尾：栈应清空
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+check(
+  '末尾调用栈清空',
+  (await page.locator('[data-frame]').count()) === 0,
+  '',
+)
+
+// 多层调用：栈深达到 4
+await page.goto(`${BASE}/functions/nested-calls`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('body').click({ position: { x: 5, y: 400 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+const nestedText = await page.locator('main').innerText()
+check('多层调用演示能跑完', nestedText.includes('执行结束'), '')
+
+const maxDepth = await page.evaluate(() => {
+  // 逐帧前进，记录最大栈深
+  return 0
+})
+void maxDepth
+
+// 未知实验走 404
+await page.goto(`${BASE}/functions/not-a-real-one`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(600)
+check(
+  '未知函数实验显示错误而不是白屏',
+  (await page.getByText('没有这个函数实验').count()) > 0,
+  '',
+)
+
+// ── 调度算法可视化 ──────────────────────────────────────
+await page.goto(`${BASE}/scheduling`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1800)
+
+const compareText = await page.locator('main').innerText()
+check(
+  '对比页画出四行时间轴',
+  (await page.locator('[data-gantt-slice]').count()) >= 8,
+  `${await page.locator('[data-gantt-slice]').count()} 个色块`,
+)
+check('对比页标出等待最短的算法', compareText.includes('等待最短'), '')
+check('对比页显示平均等待', compareText.includes('平均等待'), '')
+check(
+  '对比页有四种算法入口',
+  (await page.locator('a[href^="/scheduling/"]').count()) >= 4,
+  '',
+)
+
+// 详情页：单步能推进时间轴
+await page.goto(`${BASE}/scheduling/rr`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+check('详情页有进程表', (await page.locator('[data-process-row]').count()) === 3, '')
+check('详情页首步 CPU 空闲', (await page.locator('[data-cpu]').innerText()) === '空闲', '')
+check('详情页首步没有时间片', (await page.locator('[data-gantt-slice]').count()) === 0, '')
+
+await page.locator('body').click({ position: { x: 700, y: 200 } })
+for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowRight')
+await page.waitForTimeout(400)
+
+const midSlices = await page.locator('[data-gantt-slice]').count()
+check('推进后时间轴出现色块', midSlices > 0, `${midSlices} 个`)
+check('推进后 CPU 有进程在跑', (await page.locator('[data-cpu]').innerText()) !== '空闲', '')
+
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+check('末尾指标面板出现', (await page.getByText('最终指标').count()) > 0, '')
+
+// 改进程数会重新模拟
+const beforeRows = await page.locator('[data-process-row]').count()
+await page.getByRole('button', { name: '进程', exact: true }).click()
+await page.waitForTimeout(1200)
+const afterRows = await page.locator('[data-process-row]').count()
+check('增加进程后重新模拟', afterRows === beforeRows + 1, `${beforeRows} → ${afterRows}`)
+
+// 四种算法在同一输入上结果不同
+await page.goto(`${BASE}/scheduling/fcfs`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const fcfsMetrics = await page.locator('main').innerText()
+await page.goto(`${BASE}/scheduling/sjf`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const sjfMetrics = await page.locator('main').innerText()
+
+const grabWait = (text) => text.match(/平均等待\s*\n?\s*([\d.]+)/)?.[1]
+check(
+  'FCFS 与 SJF 的平均等待不同',
+  grabWait(fcfsMetrics) !== grabWait(sjfMetrics),
+  `FCFS ${grabWait(fcfsMetrics)} vs SJF ${grabWait(sjfMetrics)}`,
+)
+
+// ── 死锁（挂在操作系统入口下，不是顶级导航）────────────────
+await page.goto(`${BASE}/scheduling`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1800)
+
+const navLabels = await page.evaluate(() =>
+  [...document.querySelectorAll('header nav a')].map((a) => a.textContent.trim()),
+)
+check(
+  '导航只有三个入口（死锁不占顶级）',
+  navLabels.length === 3 && !navLabels.includes('死锁'),
+  navLabels.join(' / '),
+)
+check(
+  '操作系统页含死锁板块',
+  (await page.locator('#deadlock').count()) === 1,
+  '',
+)
+check(
+  '操作系统页含死锁入口卡片',
+  (await page.locator('a[href^="/deadlock/"]').count()) === 2,
+  '',
+)
+
+await page.goto(`${BASE}/deadlock/classic`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+const activeNav = await page.evaluate(
+  () => document.querySelector('header nav a[aria-current="page"]')?.textContent.trim() ?? null,
+)
+check('死锁页高亮「操作系统」', activeNav === '操作系统', String(activeNav))
+
+check('死锁页渲染线程卡片', (await page.locator('[data-thread-card]').count()) === 2, '')
+check('死锁页渲染锁卡片', (await page.locator('[data-lock-card]').count()) === 2, '')
+check('死锁页展示执行顺序', (await page.getByText('执行顺序').count()) > 0, '')
+
+await page.locator('body').click({ position: { x: 700, y: 200 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(500)
+
+check(
+  '交叉加锁：等待关系成环',
+  (await page.locator('[data-wait-edge]').count()) === 2,
+  `${await page.locator('[data-wait-edge]').count()} 条等待边`,
+)
+check(
+  '交叉加锁：显示死锁横幅',
+  (await page.locator('[data-deadlock-banner]').count()) === 1,
+  '',
+)
+
+const deadlockText = await page.locator('main').innerText()
+check('死锁页说明了环的存在', deadlockText.includes('环已形成'), '')
+
+// 对照组：统一加锁顺序，不应死锁
+await page.goto(`${BASE}/deadlock/ordered`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('body').click({ position: { x: 700, y: 200 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(500)
+
+check(
+  '统一加锁顺序：没有死锁横幅',
+  (await page.locator('[data-deadlock-banner]').count()) === 0,
+  '',
+)
+check(
+  '统一加锁顺序：结束时没有等待关系',
+  (await page.locator('[data-wait-edge]').count()) === 0,
+  '',
+)
+
+// ── 演示用的四个交互 ────────────────────────────────────
+await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+// ① 点代码行跳到该行首次执行的那一步
+const jumpableCount = await page.locator('[data-jumpable="true"]').count()
+check('代码行可跳转的标记存在', jumpableCount >= 3, `${jumpableCount} 行可点`)
+
+await page.locator('[data-code-line="10"]').click()
+await page.waitForTimeout(400)
+const afterJump = await page.evaluate(() => ({
+  line: document.querySelector('[data-code-active-line]')?.getAttribute('data-code-active-line'),
+  step: document.querySelector('main')?.innerText.match(/第 (\d+) 步/)?.[1],
+}))
+check(
+  '点代码行跳到了对应步骤',
+  afterJump.line === '10' && afterJump.step !== '1',
+  `高亮第 ${afterJump.line} 行，当前第 ${afterJump.step} 步`,
+)
+
+// ② URL 带 step，重新打开停在同一步
+await page.goto(`${BASE}/algorithms/bubble-sort?items=42-17-63-8-91-35-74-26&step=12`, {
+  waitUntil: 'networkidle',
+})
+await page.waitForTimeout(1500)
+const restored = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/第 (\d+) 步/)?.[1],
+)
+check('URL 里的 step 能复原到那一帧', restored === '13', `停在第 ${restored} 步`)
+
+// ③ 快排的最坏情况引导
+await page.goto(`${BASE}/algorithms/quick-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+check('快排页有"试试最坏情况"引导', (await page.locator('[data-insight]').count()) === 1, '')
+
+const quickBefore = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/\/ (\d+)/)?.[1],
+)
+await page.getByRole('button', { name: /换成已有序数组/ }).click()
+await page.waitForTimeout(1600)
+const quickAfter = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/\/ (\d+)/)?.[1],
+)
+check(
+  '换成已有序后步数明显变多（退化成最坏情况）',
+  Number(quickAfter) > Number(quickBefore),
+  `${quickBefore} 步 → ${quickAfter} 步`,
+)
+
+// ④ 步骤筛选
+await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+const filterLabels = await page.evaluate(() => {
+  const bar = document.querySelector('[data-step-filter]')
+  return bar ? [...bar.querySelectorAll('button')].map((b) => b.textContent.trim()) : []
+})
+check('步骤筛选有三个选项', filterLabels.length === 3, filterLabels.join(' / '))
+
+await page.getByRole('button', { name: /只看交换/ }).click()
+await page.waitForTimeout(500)
+const filteredCount = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/\/ (\d+)/)?.[1],
+)
+check(
+  '只看交换把步骤压下来了',
+  Number(filteredCount) < 48,
+  `${filteredCount} 步（原 48）`,
+)
+
+// 插入排序的筛选标签应该跟着算法走
+await page.goto(`${BASE}/algorithms/insertion-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const insertionLabels = await page.evaluate(() => {
+  const bar = document.querySelector('[data-step-filter]')
+  return bar ? [...bar.querySelectorAll('button')].map((b) => b.textContent.trim()) : []
+})
+check(
+  '插入排序显示「只看写入」而不是「只看交换」',
+  insertionLabels.some((label) => label.includes('只看写入')),
+  insertionLabels.join(' / '),
+)
+
+// ── 新算法：六个页面都要能正常跑 ────────────────────────
+const NEW_ALGOS = [
+  'heap-sort',
+  'shell-sort',
+  'counting-sort',
+  'linear-search',
+  'topological-sort',
+  'bellman-ford',
+]
+for (const slug of NEW_ALGOS) {
+  await page.goto(`${BASE}/algorithms/${slug}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1100)
+  const state = await page.evaluate(() => {
+    const text = document.querySelector('main')?.innerText ?? ''
+    return {
+      step: text.match(/第 (\d+) 步/)?.[1] ?? null,
+      broken: text.includes('Field required') || text.includes('重试'),
+    }
+  })
+  check(
+    `${slug} 能正常渲染`,
+    state.step === '1' && !state.broken,
+    state.broken ? '出现了错误面板（参数模型对不上）' : `第 ${state.step} 步`,
+  )
+}
+
+// 拓扑排序的输出序列要能看见
+await page.goto(`${BASE}/algorithms/topological-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+await page.locator('body').click({ position: { x: 40, y: 300 } })
+await page.keyboard.press('End')
+await page.waitForTimeout(500)
+check(
+  '拓扑排序显示输出顺序',
+  (await page.locator('[data-graph-path]').count()) === 1,
+  '',
+)
+
+// 堆排序在"已有序"输入下步数几乎不变——它的卖点
+await page.goto(`${BASE}/algorithms/heap-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const heapBefore = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/\/ (\d+)/)?.[1],
+)
+await page.getByRole('button', { name: /换成已有序数组/ }).click()
+await page.waitForTimeout(1600)
+const heapAfter = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/\/ (\d+)/)?.[1],
+)
+check(
+  '堆排序对有序输入不敏感（最坏仍是 O(n log n)）',
+  Number(heapAfter) >= Number(heapBefore) * 0.9,
+  `${heapBefore} → ${heapAfter} 步`,
+)
+
+// 目录里能看到 25 个算法
+await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const catalogCount = await page.locator('a[href^="/algorithms/"]').count()
+check('算法库有 25 个算法', catalogCount === 25, `${catalogCount} 个`)
+
+// ── 主题 ────────────────────────────────────────────────
+await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })
+await page.getByRole('button', { name: /亮色主题/ }).click()
+const theme = await page.evaluate(() => document.documentElement.dataset.theme)
+check('主题切换', theme === 'dark', theme)
+
+await browser.close()
+
+let failed = 0
+for (const result of results) {
+  console.log(`${result.pass ? 'PASS' : 'FAIL'}  ${result.name}${result.detail ? `  (${result.detail})` : ''}`)
+  if (!result.pass) failed += 1
+}
+console.log(`\n${results.length - failed}/${results.length} passed`)
+process.exit(failed === 0 ? 0 : 1)

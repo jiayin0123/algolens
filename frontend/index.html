@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>AlgoLens — 看见算法，而不只是背下来</title>
+    <meta
+      name="description"
+      content="AlgoLens 是一个交互式算法学习与可视化平台。逐帧回放每一次比较与交换，源码行、数据结构、动画与讲解始终同步。"
+    />
+    <script>
+      // 在首次绘制前定下主题，避免亮/暗闪屏（FOUC）
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('algolens-theme')
+          var mode = stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'light'
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var dark = mode === 'dark' || (mode === 'system' && prefersDark)
+          var root = document.documentElement
+          root.dataset.theme = dark ? 'dark' : 'light'
+          root.dataset.themeMode = mode
+        } catch (e) {
+          /* 隐私模式下 localStorage 不可用，退回默认亮色 */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
