@@ -37,11 +37,10 @@ COPY backend/ ./
 COPY --from=web /build/frontend/dist /app/static
 ENV ALGOLENS_DIST=/app/static
 
-# 容器里必须监听 0.0.0.0，否则外部访问不到
-ENV ALGOLENS_HOST=0.0.0.0 \
-    ALGOLENS_PORT=8000
+# 容器里必须监听 0.0.0.0，否则外部访问不到。
+# 注意：**不要**在这里写 ALGOLENS_PORT —— 它会盖掉平台注入的 PORT，
+# 导致应用绑在 8000、平台把流量打到 10000，健康检查永远失败。
+# 什么都不设时，app/__main__.py 会依次尝试 PORT → 8000。
+ENV ALGOLENS_HOST=0.0.0.0
 
-EXPOSE 8000
-
-# 平台会注入 PORT，app/__main__.py 里已经优先读它
 CMD ["python", "-m", "app"]
