@@ -1,14 +1,26 @@
-﻿import { cn } from '../../lib/cn'
-import type { FilterOption } from './stepFilters'
+import { cn } from '../../lib/cn'
 
-export function StepFilterBar({
+export interface FilterOption<T extends string> {
+  id: T
+  label: string
+  /** 筛选后剩多少步 */
+  count: number
+}
+
+/**
+ * 步骤筛选条。
+ *
+ * 对 id 做泛型：算法页用 compare/swap 那套语义，
+ * 函数页用的是 call/line/return，两边不能硬套同一个枚举。
+ */
+export function StepFilterBar<T extends string>({
   options,
   active,
   onChange,
 }: {
-  options: FilterOption[]
-  active: string
-  onChange: (id: 'all' | 'key' | 'mutation') => void
+  options: FilterOption<T>[]
+  active: T
+  onChange: (id: T) => void
 }) {
   // 只剩"全部"一项就没必要显示这个控件
   if (options.length < 2) return null

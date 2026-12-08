@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { ApiError, request } from '../../services/http'
-import type { FunctionDetail, FunctionRunResponse, FunctionTopic } from '../../types/function'
+import type {
+  FunctionDetail,
+  FunctionRunResponse,
+  FunctionSummaryItem,
+  FunctionTopic,
+} from '../../types/function'
 
 interface State<T> {
   data: T | null
@@ -117,4 +122,20 @@ export function useFunctionDetail(slug: string) {
   }, [slug])
 
   return detail
+}
+/** 全部演示的元信息（首页按 topic 分组用） */
+export function useFunctionSummaries() {
+  const [data, setData] = useState<FunctionSummaryItem[] | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    request<FunctionSummaryItem[]>('/functions', { signal: controller.signal })
+      .then(setData)
+      .catch(() => {
+        /* 列表失败时首页降级为只显示主题卡片 */
+      })
+    return () => controller.abort()
+  }, [])
+
+  return data
 }

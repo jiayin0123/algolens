@@ -61,6 +61,8 @@ class FunctionSummary(BaseModel):
     title: str
     summary: str
     difficulty: Literal["beginner", "intermediate", "advanced"]
+    """属于哪个主题，前端按它分组"""
+    topic: str = "calls"
     available: bool = True
 
 
@@ -69,6 +71,9 @@ class FunctionDetail(BaseModel):
     title: str
     summary: str
     difficulty: Literal["beginner", "intermediate", "advanced"]
+    """所属主题的 id 与显示名，页面面包屑用"""
+    topic: str = "calls"
+    topic_name: str = "函数调用"
     code_lines: list[str]
 
 

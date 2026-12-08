@@ -1,13 +1,8 @@
+﻿import type { FilterOption } from './StepFilterBar'
 import type { Step } from '../../types/step'
 
 export type FilterId = 'all' | 'key' | 'mutation'
 
-export interface FilterOption {
-  id: FilterId
-  label: string
-  /** 筛选后剩多少步 */
-  count: number
-}
 
 /** 关键步 = 去掉"比较"这类高频噪声 */
 const KEY_EVENTS = new Set([
@@ -53,8 +48,8 @@ export function applyFilter(steps: Step[], id: FilterId): Step[] {
 }
 
 /** 哪些筛选值得出现：筛完至少要有 3 步，否则没什么可看的 */
-export function availableFilters(steps: Step[]): FilterOption[] {
-  const options: FilterOption[] = [{ id: 'all', label: '全部', count: steps.length }]
+export function availableFilters(steps: Step[]): FilterOption<FilterId>[] {
+  const options: FilterOption<FilterId>[] = [{ id: 'all', label: '全部', count: steps.length }]
   if (steps.length < 6) return options
 
   const key = applyFilter(steps, 'key')

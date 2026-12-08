@@ -16,6 +16,7 @@ def list_summaries() -> list[FunctionSummary]:
             title=demo.title,
             summary=demo.summary,
             difficulty=demo.difficulty,  # type: ignore[arg-type]
+            topic=demo.topic,
             available=True,
         )
         for demo in DEMOS.values()

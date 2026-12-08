@@ -1,11 +1,18 @@
-﻿import { useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Check, ArrowLeft, Link2 } from 'lucide-react'
 import { CodeView } from '../features/code/CodeView'
 import { CallStackStage } from '../features/functions/CallStackStage'
+import {
+  applyFunctionFilter,
+  functionFilterOptions,
+  type FunctionFilterId,
+} from '../features/functions/filters'
 import { useFunctionDetail, useFunctionRun } from '../features/functions/useFunctionRun'
 import { PlaybackBar } from '../features/player/PlaybackBar'
 import { usePlayer } from '../features/player/usePlayer'
+import { StepFilterBar } from '../features/steps/StepFilterBar'
+import { decodeStep, useCopyLink } from '../features/algorithms/shareLink'
 import { cn } from '../lib/cn'
 import { EVENT_LABEL, type FunctionStep } from '../types/function'
 
@@ -17,15 +24,60 @@ const DIFFICULTY_LABEL: Record<string, string> = {
 
 export function FunctionDetailPage() {
   const { slug = '' } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const { data: run, error, loading, retry } = useFunctionRun(slug)
   const detail = useFunctionDetail(slug)
+  const { state: copyState, copy } = useCopyLink()
 
-  const steps = run?.steps ?? []
+  const allSteps = useMemo(() => run?.steps ?? [], [run])
+
+  // 步骤筛选：函数页的噪声是逐行执行，筛掉它才看得清栈的变化
+  const [filter, setFilter] = useState<FunctionFilterId>('all')
+  const filterOptions = useMemo(() => functionFilterOptions(allSteps), [allSteps])
+  const steps = useMemo(() => applyFunctionFilter(allSteps, filter), [allSteps, filter])
+
   // 复用通用播放器：它只认识帧数，不关心帧里是什么
-  const player = usePlayer(steps.length, run)
+  const player = usePlayer(steps.length, steps)
   const cursor = Math.min(player.cursor, Math.max(steps.length - 1, 0))
   const step = steps[cursor]
+
+  // 深链接里的 step：把帧序号带进 URL，方便"发给别人看第 9 步"
+  const initialStep = useRef(decodeStep(searchParams.get('step')))
+  const stepApplied = useRef(false)
+  useEffect(() => {
+    if (!run || stepApplied.current) return
+    stepApplied.current = true
+    if (initialStep.current > 0 && steps.length > 0) {
+      player.jump(Math.min(initialStep.current, steps.length - 1))
+    }
+    // 只在第一次拿到数据时执行
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, steps.length])
+
+  useEffect(() => {
+    if (!run) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (cursor === 0) next.delete('step')
+        else next.set('step', String(cursor))
+        return next
+      },
+      { replace: true },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursor, run])
+
+  // 代码行 → 该行首次执行的那一步。点第 3 行就跳到 return 那一刻。
+  const firstStepOfLine = useMemo(() => {
+    const map = new Map<number, number>()
+    steps.forEach((item, index) => {
+      if (!map.has(item.code_line)) map.set(item.code_line, index)
+    })
+    return map
+  }, [steps])
+  const jumpableLines = useMemo(() => new Set(firstStepOfLine.keys()), [firstStepOfLine])
 
   const { toggle, next, prev, first, last } = player
 
@@ -71,7 +123,7 @@ export function FunctionDetailPage() {
           函数实验室
         </Link>
         <span aria-hidden>/</span>
-        <span>函数调用</span>
+        <span>{detail?.topic_name ?? '函数调用'}</span>
         <span aria-hidden>/</span>
         <span className="text-ink-2">{detail?.title ?? run?.title ?? slug}</span>
       </nav>
@@ -85,13 +137,40 @@ export function FunctionDetailPage() {
           <>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-canvas-subtle px-2 py-0.5 text-label text-ink-2">
-                函数调用
+                {detail.topic_name}
               </span>
               <span className="rounded-full bg-success-subtle px-2 py-0.5 text-label text-success-ink">
                 {DIFFICULTY_LABEL[detail.difficulty] ?? detail.difficulty}
               </span>
             </div>
             <p className="mt-5 max-w-[36em] text-body-lg text-ink-2">{detail.summary}</p>
+
+            {/* 复制带步骤号的链接：发给别人能直接停在同一帧 */}
+            {run && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={copy}
+                  aria-live="polite"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1.5 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+                >
+                  {copyState === 'copied' ? (
+                    <>
+                      <Check size={12} className="text-success" aria-hidden />
+                      链接已复制
+                    </>
+                  ) : copyState === 'failed' ? (
+                    <>复制失败，请手动复制地址栏</>
+                  ) : (
+                    <>
+                      <Link2 size={12} aria-hidden />
+                      复制此步骤的链接
+                    </>
+                  )}
+                </button>
+                <span className="text-[11.5px] text-ink-3">链接里带着当前帧号</span>
+              </div>
+            )}
           </>
         )}
       </header>
@@ -101,6 +180,14 @@ export function FunctionDetailPage() {
           {run && step ? (
             <>
               <CallStackStage step={step} />
+              <StepFilterBar
+                options={filterOptions}
+                active={filter}
+                onChange={(next) => {
+                  setFilter(next)
+                  player.first()
+                }}
+              />
               <PlaybackBar
                 cursor={cursor}
                 total={player.total}
@@ -149,8 +236,12 @@ export function FunctionDetailPage() {
                 lines={run.code_lines}
                 activeLine={step.code_line}
                 filename="demo.py"
+                jumpableLines={jumpableLines}
+                onLineClick={(line) => {
+                  const index = firstStepOfLine.get(line)
+                  if (index !== undefined) player.jump(index)
+                }}
               />
-
             </>
           ) : (
             <div className="h-[380px] rounded-md border border-line bg-surface-sunken" aria-hidden />

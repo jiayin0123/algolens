@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 **执行顺序是写死的脚本，不是真实线程调度。** 真实线程十次可能只死锁一次，
 学生看到"这次没事"正好学反了——教学需要的是最坏的那个交错，所以页面上明确标注了这一点。
 
-### 函数实验室（1 个主题 · 3 个实验）
+### 函数实验室（5 个主题 · 11 个实验）
 
 聚焦"代码跑起来之后发生了什么"——参数怎么绑定、局部变量活多久、调用栈怎么长起来又怎么收回去。
 
@@ -183,15 +183,15 @@ switch (step.state.kind) {
 ## 测试
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m pytest   # 1869 项
-cd frontend; node scripts/e2e.mjs                   # 189 项端到端
+cd backend;  .\.venv\Scripts\python.exe -m pytest   # 1956 项
+cd frontend; node scripts/e2e.mjs                   # 200 项端到端
              node scripts/audit.mjs                 # 139 项视觉审计
 ```
 
 | 套件 | 覆盖 |
 |---|---|
-| **pytest 1869** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管 |
-| **e2e 189** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题 |
+| **pytest 1956** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管 |
+| **e2e 200** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题 |
 | **audit 139** | 15 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构 |
 
 ---

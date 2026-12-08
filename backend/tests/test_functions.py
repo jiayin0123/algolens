@@ -1,4 +1,4 @@
-"""函数实验室的协议与记录器。
+﻿"""函数实验室的协议与记录器。
 
 守护的是三件事：
 1. 步骤序列合法（行号在范围内、编号连续、首尾事件正确）
@@ -61,11 +61,24 @@ def test_serializable(run):
 
 # ── 调用栈语义 ──────────────────────────────────────────
 def test_stack_grows_on_call_and_shrinks_after_return(run):
-    """call 时栈深 +1，return 之后的下一步栈深 -1。"""
+    """call 时栈深 +1，return 之后的下一步栈深 -1。
+
+    注意一个细节：返回的帧是**在下一个事件才移除**的
+    （为了让人看见返回值）。所以「return 紧接着就是 call」时，
+    移除旧帧和压入新帧在同一拍发生，栈深持平而不是 +1。
+    递归里这种情况很常见，比如 fib(n-1) 返回后立刻调用 fib(n-2)。
+    """
     depths = [len(s.state.frames) for s in run.steps]
 
     for index, step in enumerate(run.steps):
-        if step.event == "call" and index > 0:
+        if step.event != "call" or index == 0:
+            continue
+        previous = run.steps[index - 1]
+        if previous.event == "return":
+            assert depths[index] == depths[index - 1], (
+                f"第 {step.step} 步：前一步是 return，深度应持平"
+            )
+        else:
             assert depths[index] == depths[index - 1] + 1, f"第 {step.step} 步 call 后栈没有变高"
 
     # 最后一次调用结束后，栈必须回到只剩模块帧
@@ -188,12 +201,121 @@ def test_list_functions():
 
 
 def test_topics_include_unavailable_ones():
-    """首页要展示 6 个主题，其中 5 个标注即将开放。"""
+    """首页要展示 6 个主题：已开放的 5 个，只剩 OOP 待开放。"""
     response = client.get("/api/v1/functions/topics")
     assert response.status_code == 200
     topics = response.json()
     assert len(topics) == 6
-    assert sum(1 for t in topics if t["available"]) == 1
+    available = [t["id"] for t in topics if t["available"]]
+    assert available == ["calls", "recursion", "scope", "reference", "higher-order"], available
+    # 还没开放的主题不能挂 slug，否则前端会出现点不动的入口
+    for topic in topics:
+        if not topic["available"]:
+            assert topic["slugs"] == [], topic
+        else:
+            assert topic["slugs"], f"{topic['id']} 已开放却没有演示"
+
+
+def test_global_assignment_is_visible_while_inside_the_function():
+    """作用域演示的关键：在 add 里执行 `global total` 的赋值，
+    模块帧上的 total 必须**当场**变化，不能等回到模块才更新。"""
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    result = record(DEMOS["scope-global"])
+    inside = [
+        step
+        for step in result.steps
+        if step.state.frames and step.state.frames[-1].function == "add"
+    ]
+    assert inside, "没有抓到 add 内部的步骤"
+
+    totals = []
+    for step in inside:
+        module = next((f for f in step.state.frames if f.function == "<module>"), None)
+        totals.append(module.locals.get("total") if module else None)
+
+    # 第一次调用时从 0 变 3，之后再变 7
+    assert "3" in totals, f"add 内部看不到 total 的变化：{totals}"
+
+    # 而且 add 自己的帧里不应该出现 total（它是全局，不是局部）
+    for step in inside:
+        assert "total" not in step.state.frames[-1].locals, "global 变量不该出现在局部帧里"
+
+
+def test_mutable_argument_is_shared_but_rebinding_is_not():
+    """引用语义的两个对照：改对象内容会同步，重新绑定不会。"""
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    mutated = record(DEMOS["reference-mutable"])
+    assert mutated.steps[-1].state.globals["numbers"] == "[1, 2, 3, 4]"
+
+    rebound = record(DEMOS["reference-rebind"])
+    # 外面的 count 保持 10，只有函数内的 n 变成了 11
+    assert rebound.steps[-1].state.globals["count"] == "10"
+    assert rebound.steps[-1].state.globals["result"] == "11"
+
+
+def test_closure_counter_keeps_state_between_calls():
+    """闭包：make_counter 的帧早就没了，count 仍然记得上一次的值。"""
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    result = record(DEMOS["scope-closure"])
+    final = result.steps[-1].state.globals
+    assert final["a"] == "1"
+    assert final["b"] == "2"
+
+
+def test_higher_order_passes_and_returns_functions():
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    as_argument = record(DEMOS["higher-order-argument"])
+    # apply_twice 的帧里，fn 显示成函数而不是对象地址
+    frame_with_fn = next(
+        step.state.frames[-1]
+        for step in as_argument.steps
+        if step.state.frames and step.state.frames[-1].function == "apply_twice"
+    )
+    assert frame_with_fn.locals["fn"] == "<function double>"
+    assert as_argument.steps[-1].state.globals["result"] == "20"
+
+    as_return = record(DEMOS["higher-order-return"])
+    assert as_return.steps[-1].state.globals["result"] == "21"
+
+
+def test_recursion_demos_reach_expected_depth():
+    """递归的看点就是同一函数叠多层——栈深必须真的到 5。"""
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    for slug in ("factorial", "fib"):
+        result = record(DEMOS[slug])
+        max_depth = max(len(step.state.frames) for step in result.steps)
+        assert max_depth == 5, f"{slug} 栈深 {max_depth}，应为模块帧 + 4 层递归"
+
+
+def test_recursion_demos_return_correct_values():
+    """阶乘 4! = 24，fib(4) = 3。"""
+    from app.functions.demos import DEMOS
+    from app.functions.recorder import record
+
+    factorial = record(DEMOS["factorial"])
+    assert factorial.steps[-1].state.globals.get("result") == "24"
+
+    fib = record(DEMOS["fib"])
+    assert fib.steps[-1].state.globals.get("value") == "3"
+
+
+def test_summaries_carry_topic():
+    """前端靠 topic 分组，缺了就会全堆在一起。"""
+    response = client.get("/api/v1/functions")
+    assert response.status_code == 200
+    payload = response.json()
+    topics = {item["topic"] for item in payload}
+    assert topics == {"calls", "recursion", "scope", "reference", "higher-order"}, topics
 
 
 def test_detail_returns_source():

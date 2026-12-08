@@ -103,12 +103,22 @@ class _Recorder:
         self._prev: dict[str, dict[str, str]] = {}
         self._counter = 0
         self._pending_pop: str | None = None
+        self._module_frame: FrameType | None = None
 
         self.truncated = False
         self.error: str | None = None
 
     # ── 内部工具 ────────────────────────────────────────────
     def _state(self) -> FunctionState:
+        # 全局变量可能在函数内部被改动（`global x` 语句），所以每次快照都要
+        # 从活的模块帧重新读一遍。否则模块帧会一直显示进入函数前的旧值，
+        # 「赋值打到了哪一层」这个关键差异就看不见了。
+        if self._module_frame is not None:
+            module = next((f for f in self.frames if f.function == MODULE), None)
+            if module is not None:
+                module.locals = _visible_locals(self._module_frame)
+                self.globals = dict(module.locals)
+
         # 模块帧还在时用它当全局；已经弹出就沿用最后一次快照
         module = next((f for f in self.frames if f.function == MODULE), None)
         globals_snapshot = dict(module.locals) if module else dict(self.globals)
@@ -199,6 +209,8 @@ class _Recorder:
         created = self._new_frame(frame)
 
         if created.function == MODULE:
+            # 记住模块帧，之后每次快照都要从它重新读全局变量
+            self._module_frame = frame
             self._push("call", created.line, created.id, "开始执行脚本，模块级的帧入栈", [])
             return
 

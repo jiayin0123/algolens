@@ -27,7 +27,7 @@ README 与脚本内都标注了这一点。
 | 套件 | 命令 | 结果 |
 |---|---|---|
 | 后端 | `cd backend; .\.venv\Scripts\python.exe -m pytest` | **894 passed** |
-| 端到端 | `cd frontend; node scripts/e2e.mjs` | **189/189 passed** |
+| 端到端 | `cd frontend; node scripts/e2e.mjs` | **200/200 passed** |
 | 视觉审计 | `cd frontend; node scripts/audit.mjs` | **139/139 passed** |
 | 类型检查 | `pnpm exec tsc -b` | **0 error** |
 | Lint | `pnpm lint` | **0 warning / 0 error** |

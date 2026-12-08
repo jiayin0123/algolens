@@ -61,7 +61,9 @@ export function HomePage() {
         <div className="bg-dotgrid pointer-events-none absolute inset-0 opacity-70" aria-hidden />
         <div className="container-page relative pt-16 pb-14 lg:pt-24 lg:pb-20">
           <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_252px] lg:gap-20">
-            <div>
+            {/* 大屏上标题块整体右移一点：
+                容器满宽时它会贴着屏幕边缘（24px），和右侧数据栏不平衡。 */}
+            <div className="lg:pl-14">
               <p className="flex items-center gap-2 text-label uppercase text-ink-3">
                 <span className="size-1 rounded-full bg-accent" aria-hidden />
                 Interactive Algorithm Visualization

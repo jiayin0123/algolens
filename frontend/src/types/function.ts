@@ -39,11 +39,23 @@ export interface FunctionRunResponse {
   total_steps: number
 }
 
+export interface FunctionSummaryItem {
+  slug: string
+  title: string
+  summary: string
+  difficulty: 'beginner' | 'intermediate' | 'advanced'
+  topic: string
+  available: boolean
+}
+
 export interface FunctionDetail {
   slug: string
   title: string
   summary: string
   difficulty: 'beginner' | 'intermediate' | 'advanced'
+  /** 所属主题，面包屑与徽章用 */
+  topic: string
+  topic_name: string
   code_lines: string[]
 }
 

@@ -466,10 +466,17 @@ await page.goto(`${BASE}/functions`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(900)
 
 const fnHome = await page.locator('main').innerText()
+const fnSectionTitles = await page.evaluate(() =>
+  [...document.querySelectorAll('main h2')].map((h) => h.textContent.trim()),
+)
+const fnCardCount = await page.locator('a[href^="/functions/"]').count()
+check('函数实验室首页有 11 个实验入口', fnCardCount === 11, `${fnCardCount} 个`)
 check(
-  '函数实验室首页有 3 个实验入口',
-  (await page.locator('a[href^="/functions/"]').count()) === 3,
-  '',
+  '首页按主题分成五块',
+  ['函数调用', '递归', '变量作用域', '对象引用', '高阶函数'].every((name) =>
+    fnSectionTitles.includes(name),
+  ),
+  fnSectionTitles.slice(0, 5).join(' / '),
 )
 check('首页展示了未开放主题', fnHome.includes('即将开放'), '')
 check('导航里有函数实验室', (await page.getByRole('link', { name: '函数实验室' }).count()) > 0)
@@ -800,6 +807,126 @@ await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1400)
 const catalogCount = await page.locator('a[href^="/algorithms/"]').count()
 check('算法库有 25 个算法', catalogCount === 25, `${catalogCount} 个`)
+
+// ── 递归主题与函数页四项交互 ─────────────────────────────
+await page.goto(`${BASE}/functions/factorial`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+
+const factCrumb = await page.evaluate(
+  () =>
+    [...document.querySelectorAll('nav[aria-label="面包屑"] span')]
+      .map((s) => s.textContent.trim())
+      .join(' '),
+)
+check('递归页面包屑指向递归主题', factCrumb.includes('递归'), factCrumb)
+check('递归页有"复制此步骤的链接"', (await page.getByText('复制此步骤的链接').count()) > 0, '')
+
+const factFilters = await page.evaluate(() => {
+  const bar = document.querySelector('[data-step-filter]')
+  return bar ? [...bar.querySelectorAll('button')].map((b) => b.textContent.trim()) : []
+})
+check('函数页有步骤筛选', factFilters.length === 2, factFilters.join(' / '))
+
+// 递归的看点：栈要真的叠到 5 层
+await page.getByRole('button', { name: /只看调用与返回/ }).click()
+await page.waitForTimeout(400)
+let maxFrames = 0
+const nextButton = page.getByRole('button', { name: '下一步' })
+for (let i = 0; i < 16; i += 1) {
+  maxFrames = Math.max(maxFrames, await page.locator('[data-frame]').count())
+  if (await nextButton.isDisabled()) break
+  await nextButton.click()
+  await page.waitForTimeout(60)
+}
+maxFrames = Math.max(maxFrames, await page.locator('[data-frame]').count())
+check('递归时栈叠到 5 层', maxFrames === 5, `最深 ${maxFrames} 层`)
+
+// 代码行点击
+await page.goto(`${BASE}/functions/factorial`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+const fnJumpable = await page.locator('[data-jumpable="true"]').count()
+check('函数页代码行可点', fnJumpable >= 3, `${fnJumpable} 行`)
+await page.locator('[data-code-line="4"]').click()
+await page.waitForTimeout(400)
+const fnAfterJump = await page.evaluate(() => ({
+  line: document.querySelector('[data-code-active-line]')?.getAttribute('data-code-active-line'),
+  step: document.querySelector('main')?.innerText.match(/第 (\d+) 步/)?.[1],
+}))
+check(
+  '点函数页代码行能跳转',
+  fnAfterJump.line === '4' && fnAfterJump.step !== '1',
+  `高亮第 ${fnAfterJump.line} 行，当前第 ${fnAfterJump.step} 步`,
+)
+
+// 深链接带 step
+await page.goto(`${BASE}/functions/fib?step=20`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+const fibStep = await page.evaluate(
+  () => document.querySelector('main')?.innerText.match(/第 (\d+) 步/)?.[1],
+)
+check('函数页 URL 里的 step 能复原', fibStep === '21', `停在第 ${fibStep} 步`)
+
+// ── 作用域：函数内部改全局，模块帧要当场变 ───────────────
+await page.goto(`${BASE}/functions/scope-global`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+
+const readModuleFrame = () =>
+  page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-frame]')) {
+      if (el.textContent.includes('全局作用域')) return el.textContent
+    }
+    return ''
+  })
+
+let sawUpdatedGlobal = false
+const stepBtn = page.getByRole('button', { name: '下一步' })
+for (let i = 0; i < 12; i += 1) {
+  const text = await readModuleFrame()
+  // 模块帧里 total 变成 3 就说明「赋值打到了全局」被正确呈现
+  if (/total\s*3/.test(text.replace(/\s+/g, ' '))) {
+    sawUpdatedGlobal = true
+    break
+  }
+  if (await stepBtn.isDisabled()) break
+  await stepBtn.click()
+  await page.waitForTimeout(80)
+}
+check('函数内部改全局时，模块帧当场更新', sawUpdatedGlobal, sawUpdatedGlobal ? '' : '始终没看到 total = 3')
+
+// ── 引用语义：两个对照的结果必须不同 ─────────────────────
+// 注意：最后一个 done 步栈已清空，看不到帧；回退一步看「模块帧返回」那一拍。
+const readModuleFrameAfterEnd = async () => {
+  await page.locator('body').click({ position: { x: 700, y: 200 } })
+  await page.keyboard.press('End')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForTimeout(400)
+  return page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-frame]')) {
+      if (el.textContent.includes('全局作用域')) return el.textContent.replace(/\s+/g, ' ')
+    }
+    return ''
+  })
+}
+
+await page.goto(`${BASE}/functions/reference-mutable`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1200)
+const mutableFrame = await readModuleFrameAfterEnd()
+check(
+  '可变对象传参：外面也变了',
+  mutableFrame.includes('[1, 2, 3, 4]'),
+  mutableFrame.slice(0, 60) || '没读到模块帧',
+)
+
+await page.goto(`${BASE}/functions/reference-rebind`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1200)
+const rebindFrame = await readModuleFrameAfterEnd()
+check(
+  '重新绑定：外面的值保持 10 不变',
+  // DOM 里变量名和值是相邻元素，拼起来没有空格
+  /count\s*10(?!\d)/.test(rebindFrame),
+  rebindFrame.slice(0, 60) || '没读到模块帧',
+)
 
 // ── 主题 ────────────────────────────────────────────────
 await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })

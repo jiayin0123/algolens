@@ -23,11 +23,16 @@ def function_topics() -> list[dict]:
 @router.get("/functions/{slug}", response_model=FunctionDetail, tags=["functions"])
 def get_function(slug: str) -> FunctionDetail:
     demo = get_demo(slug)
+    topic_name = next(
+        (t["name"] for t in list_topics() if t["id"] == demo.topic), demo.topic
+    )
     return FunctionDetail(
         slug=demo.slug,
         title=demo.title,
         summary=demo.summary,
         difficulty=demo.difficulty,  # type: ignore[arg-type]
+        topic=demo.topic,
+        topic_name=topic_name,
         code_lines=demo.source.splitlines(),
     )
 
