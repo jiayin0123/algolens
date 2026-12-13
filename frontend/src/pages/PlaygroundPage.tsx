@@ -131,6 +131,12 @@ export function PlaygroundPage() {
   const lineText =
     step && data ? (data.code_lines[step.code_line - 1] ?? '').trimStart() : ''
 
+  // 屏幕上的帧是不是"这份代码"跑出来的？
+  // 改了代码没运行、或者这次运行失败（429/超时）都会让它们对不上——
+  // 不提示的话，用户会看到"我改成二叉树了，图还是冒泡"，以为坏了。
+  const normalize = (text: string) => text.replace(/\s+$/, '')
+  const stale = Boolean(data) && normalize(code) !== normalize((data?.code_lines ?? []).join('\n'))
+
   return (    <main className="container-page pb-24">
       <nav aria-label="面包屑" className="flex items-center gap-2 pt-6 text-body-sm text-ink-3">
         <span>工具</span>
@@ -166,11 +172,20 @@ export function PlaygroundPage() {
         <div className="min-w-0 space-y-3">
           {step ? (
             <>
-              <PlaygroundStage
-                step={step}
-                view={mainView}
-                isPrimary={mainView?.name === step.viz_name}
+              <RunStateBar
+                transportError={transportError}
+                stale={stale}
+                loading={loading}
+                onRun={handleRun}
               />
+
+              <div data-stage-wrapper data-stale={stale || Boolean(transportError) ? 'true' : undefined} className={cn((stale || transportError) && 'opacity-70')}>
+                <PlaygroundStage
+                  step={step}
+                  view={mainView}
+                  isPrimary={mainView?.name === step.viz_name}
+                />
+              </div>
 
               {satellites.length > 0 && (
                 <div data-satellites className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -319,8 +334,54 @@ export function PlaygroundPage() {
   )
 }
 
-function VariableChips({ step }: { step: PlaygroundStep }) {
-  const top = step.frames[step.frames.length - 1]
+/**
+ * 舞台状态的提示条。
+ *
+ * 两个容易让人以为"坏了"的场景都在这里交代清楚：
+ * 1. 改了代码还没运行 → 图上还是上一次的帧；
+ * 2. 这次运行失败（限流 / 超时 / 后端不可用）→ 同样只剩上一次的帧。
+ */
+function RunStateBar({
+  transportError,
+  stale,
+  loading,
+  onRun,
+}: {
+  transportError: string | null
+  stale: boolean
+  loading: boolean
+  onRun: () => void
+}) {
+  if (!transportError && !stale) return null
+
+  return (
+    <div
+      data-run-state
+      className={cn(
+        'flex flex-wrap items-center gap-3 rounded-md border px-3.5 py-2',
+        transportError
+          ? 'border-danger/30 bg-danger-subtle'
+          : 'border-warning/30 bg-warning-subtle',
+      )}
+    >
+      <p className={cn('min-w-0 flex-1 text-[12px] leading-relaxed', transportError ? 'text-danger-ink' : 'text-ink-2')}>
+        {transportError
+          ? `本次运行没有成功：${transportError}。下面显示的是上一次的结果。`
+          : '代码已修改，下面显示的还是上一次的帧。'}
+      </p>
+      <button
+        type="button"
+        onClick={onRun}
+        disabled={loading}
+        className="shrink-0 rounded-sm bg-ink px-2.5 py-1 text-[11.5px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {loading ? '执行中…' : '重新执行'}
+      </button>
+    </div>
+  )
+}
+
+function VariableChips({ step }: { step: PlaygroundStep }) {  const top = step.frames[step.frames.length - 1]
   const entries = Object.entries({ ...step.globals, ...(top?.locals ?? {}) }).slice(0, 10)
   if (entries.length === 0) return null
 

@@ -1066,6 +1066,23 @@ check(
   String(await page.locator('[data-tree-node]').count()),
 )
 
+// 改了代码却没运行：必须明说"图上还是上一次的帧"，否则用户以为坏了
+await editor.fill('xs = [9, 8, 7]\nprint(xs)\n')
+await page.waitForTimeout(300)
+const staleBar = await page.locator('[data-run-state]').textContent().catch(() => '')
+check(
+  '自定义代码区：改代码未运行时有提示',
+  /代码已修改/.test(staleBar ?? '') && (await page.locator('[data-stage-wrapper]').getAttribute('data-stale')) === 'true',
+  staleBar?.slice(0, 40) ?? '没有提示条',
+)
+
+await page.getByRole('button', { name: '重新执行' }).click()
+await page.waitForTimeout(1800)
+check(
+  '自定义代码区：重新执行后提示消失',
+  (await page.locator('[data-run-state]').count()) === 0,
+)
+
 await browser.close()
 
 let failed = 0

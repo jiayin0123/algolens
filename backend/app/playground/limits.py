@@ -13,11 +13,14 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 
 WINDOW_SECONDS = 60.0
-MAX_PER_WINDOW = 20
+# 默认 60 次/分：够一个人反复改代码试运行，又不至于让一台机器刷爆单实例。
+# 部署时可以用 ALGOLENS_PLAYGROUND_RPM 调低。
+MAX_PER_WINDOW = max(5, int(os.getenv("ALGOLENS_PLAYGROUND_RPM", "60")))
 MAX_CONCURRENT = 2
 
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT)

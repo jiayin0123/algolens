@@ -48,5 +48,7 @@ export function usePlayground() {
 
   const clear = useCallback(() => setSettled({ data: null, error: null }), [])
 
+  // 失败时**保留**上一次的结果（而不是清空），但调用方必须能知道
+  // "屏幕上这份是旧的"——否则用户会看到"改了代码，图没变"
   return { data: settled.data, error: settled.error, loading, run, clear }
 }

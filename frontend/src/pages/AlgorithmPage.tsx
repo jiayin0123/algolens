@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, Link2 } from 'lucide-react'
 import { AnalysisPage } from './AnalysisPage'
@@ -319,6 +319,12 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
           <span className="text-[11.5px] text-ink-3">
             链接里带着当前输入，发给别人能直接复现
           </span>
+          <Link
+            to="/playground"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1.5 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          >
+            想改代码？去自定义代码区
+          </Link>
         </div>
       </header>
 

@@ -29,7 +29,7 @@
 POST /api/v1/playground/run
         │
         ▼
-  limits.acquire(ip)          并发 2 / 每 IP 每分钟 20 次
+  limits.acquire(ip)          并发 2 / 每 IP 每分钟 60 次（可配）
         │
         ▼
   subprocess.run(python -m app.playground.child)      timeout = ms + 1.5s
@@ -68,7 +68,7 @@ POST /api/v1/playground/run
 | 卡死 | 步数预算（解释器内部触发）+ 父子两级超时 |
 | 吃内存 | POSIX `RLIMIT_AS`；Windows 只有超时 |
 | 越权文件 / 网络 | 白名单 `__import__`；`open` / `eval` / `exec` / `input` 不在 `__builtins__` 里 |
-| 滥用 | 并发 2 + 每 IP 每分钟 20 次 |
+| 滥用 | 并发 2 + 每 IP 每分钟 60 次（`ALGOLENS_PLAYGROUND_RPM` 可调） |
 | 环境泄漏 | 子进程环境变量按前缀剔除（`ALGOLENS_` / `RENDER_` / `DATABASE_` / `AWS_` / `SECRET` / `TOKEN`） |
 
 **没有防护**：通过反射拿 `os`、CPU 侧信道、把输出当信道往外传。
@@ -195,6 +195,12 @@ mark(0, kind="compare")      # 给当前这一帧的第 0 格加语义高亮
 底下是只读的语法色层（也是高度基准），上面盖一个文字透明、只留光标的 textarea。
 两层必须严格同字号、同行高、同内边距、同换行规则，否则光标会跑偏；
 `e2e.mjs` 里用"点击第 3 行 → 光标落在第 3 行"和"两层高度一致"两条断言守住。
+
+**舞台上的"这次没跑成"提示**：改了代码没运行、或者这次运行失败（限流 / 超时 / 后端不可用）时，
+屏幕上还是上一次的帧。不提示的话用户会以为"我改成二叉树了，图怎么还是冒泡"。
+所以页面会比较「编辑器里的代码」和「生成当前帧的那份代码」，对不上就在舞台上压一条提示条
+（`data-run-state`）并把舞台压暗，条上直接给"重新执行"。运行失败时提示条换成红色并写明原因。
+限流默认 60 次/分（`ALGOLENS_PLAYGROUND_RPM` 可调）——一个人反复改代码试运行不该被自己卡住。
 
 **图上还有两个容易踩的坑**：
 
