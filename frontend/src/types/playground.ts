@@ -17,6 +17,13 @@ export interface PlaygroundError {
   detail: string | null
 }
 
+export interface PlaygroundView {
+  /** 变量名，显示在卫星卡和图标题上 */
+  name: string
+  state: State
+  role: 'main' | 'extra'
+}
+
 export interface PlaygroundStep {
   step: number
   event: PlaygroundEvent
@@ -25,10 +32,12 @@ export interface PlaygroundStep {
   description: string
   frames: Frame[]
   globals: Record<string, string>
-  /** 这一步要画的东西；null 表示没有可画的数据结构 */
+  /** 主舞台画的东西；null 表示没有可画的数据结构 */
   viz: State | null
-  /** viz 是从哪个变量推出来的 */
+  /** 主舞台对应的变量名 */
   viz_name: string | null
+  /** 全部候选（主舞台排第一）。点卫星卡可以把它升成主舞台 */
+  views: PlaygroundView[]
   highlights: Highlight[]
   /** 到这一步为止的全部输出（完整快照） */
   output: string[]

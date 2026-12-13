@@ -99,6 +99,8 @@ class TreeNode(BaseModel):
     value: Cell
     left: str | None = None
     right: str | None = None
+    """N 叉树用 children；二叉树留空。两者可以同时存在，前端取并集。"""
+    children: list[str] | None = None
 
 
 class TreeState(BaseModel):
@@ -160,6 +162,26 @@ class MatrixState(BaseModel):
     truncated: bool = False
 
 
+class SetState(BaseModel):
+    """集合：没有顺序，所以不画下标，画成一组标签。"""
+
+    kind: Literal["set"] = "set"
+    items: list[Cell]
+    truncated: bool = False
+
+
+class TextState(BaseModel):
+    """字符串：按字符格画，配合下标才看得出"第几个字符"。
+
+    为什么不做成 ArrayState：柱状图对字符毫无意义，
+    而且字符的长度信息（就一个字符宽）会丢失。
+    """
+
+    kind: Literal["text"] = "text"
+    chars: list[str]
+    truncated: bool = False
+
+
 # 判别联合：新增形态时在这里加成员，前端按 kind 分发渲染器
 State: TypeAlias = Annotated[
     ArrayState
@@ -168,7 +190,9 @@ State: TypeAlias = Annotated[
     | LinkedListState
     | TreeState
     | GraphState
-    | MatrixState,
+    | MatrixState
+    | SetState
+    | TextState,
     Field(discriminator="kind"),
 ]
 

@@ -301,6 +301,147 @@ def test_huge_list_is_clipped():
     assert len(items) <= 48
 
 
+# ── 形态识别：静态操作语义 + 运行时类型 ──────────────────────
+def last_views(code: str) -> list[dict]:
+    payload = run(code)
+    return payload["steps"][-1]["views"]
+
+
+def test_deque_is_a_queue():
+    views = last_views("from collections import deque\nq = deque([1, 2, 3])\nq.popleft()\n")
+    assert views[0]["state"]["kind"] == "queue"
+
+
+def test_list_with_append_and_pop_is_a_stack():
+    code = "st = []\nfor i in range(3):\n    st.append(i)\nst.pop()\n"
+    assert last_views(code)[0]["state"]["kind"] == "stack"
+
+
+def test_list_with_pop_head_is_a_queue():
+    code = "q = []\nq.append(1)\nq.append(2)\nq.pop(0)\n"
+    assert last_views(code)[0]["state"]["kind"] == "queue"
+
+
+def test_append_only_list_stays_an_array():
+    code = "xs = []\nfor i in range(3):\n    xs.append(i)\n"
+    assert last_views(code)[0]["state"]["kind"] == "array"
+
+
+def test_set_is_rendered_as_set():
+    code = "seen = set()\nfor x in [3, 1, 3]:\n    seen.add(x)\n"
+    views = last_views(code)
+    assert views[0]["state"]["kind"] == "set"
+    assert views[0]["state"]["items"] == [1, 3]
+
+
+def test_string_is_rendered_as_text():
+    views = last_views('s = "algo"\nt = s[::-1]\n')
+    kinds = [view["state"]["kind"] for view in views]
+    assert "text" in kinds
+    text = next(view["state"] for view in views if view["state"]["kind"] == "text")
+    assert text["chars"][:4] == ["a", "l", "g", "o"]
+
+
+def test_plain_object_becomes_attribute_table():
+    code = """
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+p = Point(1, 2)
+"""
+    views = last_views(code)
+    table = next(view["state"] for view in views if view["state"]["col_labels"] == ["属性", "值"])
+    assert table["rows"] == [["x", 1], ["y", 2]]
+
+
+def test_nary_tree_from_children_list():
+    code = """
+class Node:
+    def __init__(self, val):
+        self.val = val
+        self.children = []
+
+root = Node("root")
+for name in ["a", "b", "c"]:
+    root.children.append(Node(name))
+"""
+    views = last_views(code)
+    tree = next(view["state"] for view in views if view["state"]["kind"] == "tree")
+    assert tree["nodes"][0]["id"] == "root"
+    assert len(tree["nodes"]) == 4
+    assert tree["nodes"][0]["children"] == [
+        "root.children[0]",
+        "root.children[1]",
+        "root.children[2]",
+    ]
+
+
+def test_dict_node_tree():
+    views = last_views(
+        'tree = {"val": 1, "children": [{"val": 2, "children": []}, {"val": 3, "children": []}]}\n'
+    )
+    tree = views[0]["state"]
+    assert tree["kind"] == "tree"
+    assert tree["nodes"][0]["children"] == ["root.children[0]", "root.children[1]"]
+
+
+# ── 多视图 ──────────────────────────────────────────────────
+BFS_CODE = """
+adj = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": []}
+queue = ["A"]
+seen = set()
+while queue:
+    node = queue.pop(0)
+    if node in seen:
+        continue
+    seen.add(node)
+    queue.extend(adj[node])
+"""
+
+
+def test_views_list_the_graph_queue_and_seen():
+    views = last_views(BFS_CODE)
+    names = [view["name"] for view in views]
+    assert names[0] == "adj"
+    assert set(names[1:]) >= {"queue", "seen"}
+    assert views[0]["role"] == "main"
+    assert all(view["role"] == "extra" for view in views[1:])
+
+
+def test_main_view_matches_viz_fields():
+    payload = run(BFS_CODE)
+    step = payload["steps"][-1]
+    assert step["views"][0]["state"] == step["viz"]
+    assert step["viz_name"] == step["views"][0]["name"]
+
+
+def test_views_are_capped_at_four():
+    code = "\n".join(f"v{i} = [{i}, {i + 1}]" for i in range(8)) + "\n"
+    assert len(last_views(code)) <= 4
+
+
+def test_same_object_under_two_names_is_drawn_once():
+    payload = run("a = [1, 2, 3]\nb = a\n")
+    names = [view["name"] for view in payload["steps"][-1]["views"]]
+    assert len(names) == 1, names
+
+
+def test_show_overrides_multi_view():
+    payload = run("a = [1]\nb = [2]\nshow(b, name=\"b\")\n")
+    views = payload["steps"][-1]["views"]
+    assert len(views) == 1
+    assert views[0]["name"] == "b"
+
+
+def test_text_does_not_crowd_out_real_structures():
+    payload = run("xs = [3, 1, 2]\ns = \"hello\"\n")
+    kinds = [view["state"]["kind"] for view in payload["steps"][-1]["views"]]
+    assert kinds[0] == "array"
+    assert "text" not in kinds
+
+
 # ── 输入校验 ────────────────────────────────────────────────
 def test_empty_code_rejected():
     response = client.post("/api/v1/playground/run", json={"code": ""})

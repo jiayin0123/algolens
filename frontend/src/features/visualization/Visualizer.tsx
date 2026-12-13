@@ -4,7 +4,9 @@ import { GraphStage } from './GraphStage'
 import { LinkedListStage } from './LinkedListStage'
 import { MatrixStage } from './MatrixStage'
 import { QueueStage } from './QueueStage'
+import { SetStage } from './SetStage'
 import { StackStage } from './StackStage'
+import { TextStage } from './TextStage'
 import { TreeStage } from './TreeStage'
 
 interface VisualizerProps {
@@ -47,6 +49,10 @@ export function Visualizer({
       return <GraphStage step={step} kinds={kinds} maxWidth={graphMaxWidth} maxHeight={graphMaxHeight} />
     case 'matrix':
       return <MatrixStage step={step} />
+    case 'set':
+      return <SetStage step={step} />
+    case 'text':
+      return <TextStage step={step} />
     default: {
       // 后端先发了前端还不认识的形态时，降级展示而不是白屏
       const unknown = step.state as { kind?: string }

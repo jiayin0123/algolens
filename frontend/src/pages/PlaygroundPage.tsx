@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Play } from 'lucide-react'
 import { CodeEditor } from '../features/playground/CodeEditor'
 import { PlaygroundStage } from '../features/playground/PlaygroundStage'
+import { SatelliteCard } from '../features/playground/SatelliteCard'
 import { PRESETS } from '../features/playground/presets'
 import { usePlayground } from '../features/playground/usePlayground'
 import { PlaybackBar } from '../features/player/PlaybackBar'
@@ -22,6 +23,22 @@ export function PlaygroundPage() {
   const player = usePlayer(steps.length, data)
   const cursor = Math.min(player.cursor, Math.max(steps.length - 1, 0))
   const step = steps[cursor]
+
+  // 用户点了哪张卫星卡（= 手动指定主舞台）。
+  // 记住"这份结果"，换了运行结果就自动作废——不用 effect 去重置状态。
+  const [pin, setPin] = useState<{ run: PlaygroundResponse | null; name: string } | null>(null)
+  const pinned = pin && pin.run === data ? pin.name : null
+
+  const orderedViews = useMemo(() => {
+    const views = step?.views ?? []
+    if (!pinned) return views
+    const index = views.findIndex((view) => view.name === pinned)
+    if (index <= 0) return views
+    return [views[index], ...views.filter((_, i) => i !== index)]
+  }, [step, pinned])
+
+  const mainView = orderedViews[0] ?? null
+  const satellites = orderedViews.slice(1, 4)
 
   const handleRun = useCallback(() => {
     void run(code)
@@ -114,8 +131,7 @@ export function PlaygroundPage() {
   const lineText =
     step && data ? (data.code_lines[step.code_line - 1] ?? '').trimStart() : ''
 
-  return (
-    <main className="container-page pb-24">
+  return (    <main className="container-page pb-24">
       <nav aria-label="面包屑" className="flex items-center gap-2 pt-6 text-body-sm text-ink-3">
         <span>工具</span>
         <span aria-hidden>/</span>
@@ -134,8 +150,10 @@ export function PlaygroundPage() {
           没有事先写好的解说词——每一步发生什么，由你在图上直接看见。
         </p>
         <p className="mt-2 max-w-[44em] text-[12px] leading-relaxed text-ink-3">
-          列表会画成柱状图，二维表画成矩阵，字典的邻接表画成图，带 left/right 的对象画成树。
-          想固定画某个变量，或者手动标一个位置，用 <code className="font-mono">show(x)</code> 和{' '}
+          列表画柱状图，二维表画矩阵，字典的邻接表画图，带 left/right 或 children 的对象画树，
+          集合和字符串也有各自的画法。主舞台之外还会并列几张卫星卡（队列、已访问集合、对象属性…），
+          <span className="text-ink-2">点一下就能换成主舞台</span>。想固定画某个变量，或者手动标一个位置，用{' '}
+          <code className="font-mono">show(x)</code> 和{' '}
           <code className="font-mono">mark(i, kind=&quot;compare&quot;)</code>。
         </p>
       </header>
@@ -148,7 +166,23 @@ export function PlaygroundPage() {
         <div className="min-w-0 space-y-3">
           {step ? (
             <>
-              <PlaygroundStage step={step} />
+              <PlaygroundStage
+                step={step}
+                view={mainView}
+                isPrimary={mainView?.name === step.viz_name}
+              />
+
+              {satellites.length > 0 && (
+                <div data-satellites className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {satellites.map((view) => (
+                    <SatelliteCard
+                      key={view.name}
+                      view={view}
+                      onPromote={() => setPin({ run: data, name: view.name })}
+                    />
+                  ))}
+                </div>
+              )}
 
               <div
                 data-current-line
@@ -160,10 +194,20 @@ export function PlaygroundPage() {
                 <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-2">
                   {lineText || '（空行）'}
                 </code>
-                {step.viz_name && (
-                  <span className="shrink-0 rounded-full bg-canvas-subtle px-2 py-0.5 font-mono text-[10px] text-ink-3">
-                    正在看 {step.viz_name}
-                  </span>
+                {mainView && (
+                  <button
+                    type="button"
+                    onClick={() => setPin(null)}
+                    disabled={!pinned}
+                    title={pinned ? '回到自动选的主视图' : undefined}
+                    className={cn(
+                      'shrink-0 rounded-full bg-canvas-subtle px-2 py-0.5 font-mono text-[10px] text-ink-3',
+                      pinned && 'cursor-pointer hover:text-ink',
+                    )}
+                  >
+                    正在看 {mainView.name}
+                    {pinned && ' ↺'}
+                  </button>
                 )}
               </div>
 

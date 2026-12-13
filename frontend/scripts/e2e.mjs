@@ -1016,6 +1016,56 @@ check(
   (await page.locator('text=步数用尽').count()) > 0,
 )
 
+// ── 自定义代码区：多视图 ──────────────────────────────────
+await page.getByRole('button', { name: '图的遍历' }).click()
+await page.waitForTimeout(2200)
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+
+const pgSatellites = await page
+  .locator('[data-satellite]')
+  .evaluateAll((els) => els.map((el) => el.getAttribute('data-satellite')))
+check(
+  '自定义代码区：主舞台之外并列队列与集合',
+  pgSatellites.includes('queue') && pgSatellites.includes('seen'),
+  pgSatellites.join(' / '),
+)
+
+await page.locator('[data-satellite="queue"]').click()
+await page.waitForTimeout(400)
+check(
+  '自定义代码区：点卫星卡换成主舞台',
+  (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'queue',
+)
+
+await page.getByRole('button', { name: /正在看 queue/ }).click()
+await page.waitForTimeout(300)
+check(
+  '自定义代码区：再点一下还原',
+  (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'graph',
+)
+
+await editor.fill(`class Node:
+    def __init__(self, val):
+        self.val = val
+        self.children = []
+
+root = Node("root")
+for name in ["a", "b", "c"]:
+    root.children.append(Node(name))
+`)
+await page.getByRole('button', { name: '运行' }).click()
+await page.waitForTimeout(1800)
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(300)
+check(
+  '自定义代码区：N 叉树画出全部节点',
+  (await page.locator('[data-tree-node]').count()) === 4,
+  String(await page.locator('[data-tree-node]').count()),
+)
+
 await browser.close()
 
 let failed = 0

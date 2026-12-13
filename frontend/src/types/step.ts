@@ -74,6 +74,8 @@ export interface TreeNode {
   value: Cell
   left: string | null
   right: string | null
+  /** N 叉树用 children；二叉树留空。前端取并集。 */
+  children?: string[] | null
 }
 
 export interface TreeState {
@@ -96,6 +98,18 @@ export interface MatrixState {
   truncated: boolean
 }
 
+export interface SetState {
+  kind: 'set'
+  items: Cell[]
+  truncated: boolean
+}
+
+export interface TextState {
+  kind: 'text'
+  chars: string[]
+  truncated: boolean
+}
+
 export type State =
   | ArrayState
   | StackState
@@ -104,6 +118,8 @@ export type State =
   | TreeState
   | GraphState
   | MatrixState
+  | SetState
+  | TextState
 
 export interface GraphNode {
   id: string

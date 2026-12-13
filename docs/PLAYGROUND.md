@@ -86,8 +86,9 @@ PlaygroundStep:
     description        # 自动生成："第 3 行：a[j], a[j + 1] = ..."
     frames             # 复用函数实验室的 Frame（id / function / line / locals / returned）
     globals
-    viz: State | None  # 复用算法的 State 判别联合（含新增的 matrix）
-    viz_name           # viz 是从哪个变量推出来的
+    viz: State | None  # 主舞台（= views[0].state），复用算法的 State 判别联合
+    viz_name           # 主舞台来自哪个变量
+    views              # 全部候选，最多 4 个；role = main / extra
     highlights         # mark() + 自动差分
     output             # 到这一步为止的全部输出（完整快照，回退 O(1)）
     changed
@@ -100,34 +101,63 @@ PlaygroundStep:
 
 ---
 
-## 5. 值 → 图：自动推断
+## 5. 值 → 图：三层判定
 
-`backend/app/playground/values.py`，每一步重新推断（`pick()`）。
+只看值的形状必然出错：`[1, 2, 3]` 可能是数组、栈、队列、集合，长得一模一样。
+真正区分它们的是**操作**。所以判定分三层，从上往下优先：
 
-| 值 | 形态 | 判定 |
+| 层 | 证据 | 例子 |
 |---|---|---|
-| `[1, 2, 3]` | array | 全是标量的 list/tuple，非空 |
-| `[[0, 1], [2, 3]]` | matrix | 每行都是标量序列 |
-| `{"A": ["B"], "B": []}` | graph | 2 个以上键，值都是序列/映射 |
-| `[("A", "B"), ("B", "C")]` | graph | 元素是长度 ≥ 2 的序列 |
-| `{"a": 1, "b": 2}` | matrix（键/值两列） | 值全是标量 |
-| `Node(left=…, right=…)` | tree | 有 `left` / `right` 属性 |
-| `Node(value=…, next=…)` | linked-list | 有 `next` + 值字段 |
-| 其它 | `None` | 前端退回调用栈 |
+| **L1 显式** | 用户调用 | `show(x, as_="matrix")`、`mark(i, kind="compare")` |
+| **L2 静态**（`hints.py`，扫一遍 AST） | `q = deque()`；`x.append` + `x.pop()`；`x.pop(0)`；`x.add`；`node.children`；`dp[i][j] =`；类型注解 `list[int]` | 栈 / 队列 / 集合 / 树 / 二维表 |
+| **L3 动态**（`values.py`，看运行时的值） | 运行时类型 + 形状 | 数组 / 矩阵 / 图 / 树 / 链表 / 对象属性表 |
 
-**优先级**：`array > matrix > graph > tree > linked-list`（数组是课程作业里最常见的主角）。
+`hint` 只改形态、不改排序——被 `append` 过的列表不会因此盖过真正的图，
+否则 BFS 里 `queue` 会把 `adj` 挤下主舞台。
 
-**两条稳定性规则**（不然画面会像出 bug）：
-
-1. 上一步选中的变量名还在，就继续画它；
-2. 它没了，就优先换一个**同形态**的变量，而不是跳到另一种图。
+| 你写的 | 舞台画成 | 靠哪一层 |
+|---|---|---|
+| `[1, 2, 3]` | 柱状图 | L3 |
+| `[[0]*3 for _ in range(2)]` | 矩阵 | L3（字面量也能被 L2 认出来） |
+| `{"A": ["B"], "B": []}` | 图 | L3 |
+| `{"val": 1, "children": [...]}` | 树 | L3（字典当节点） |
+| `Node(left=…, right=…)` | 二叉树 | L3 |
+| `Node(children=[…])` | N 叉树 | L3 |
+| `Node(value=…, next=…)` | 链表 | L3 |
+| `deque([...])` | 队列 | L3（类型）/ L2 |
+| `xs.append(x); xs.pop()` | 栈 | **L2** |
+| `q.append(x); q.pop(0)` | 队列 | **L2** |
+| `set()` / `{1, 2}` | 集合（chips） | L3（类型） |
+| `"algo"` | 字符格 + 下标 | L3（类型） |
+| 普通类实例 | 属性表（`属性 / 值`） | L3（`vars()`） |
+| 认不出来 | `None` | 前端退回调用栈 |
 
 **自动高亮**：和上一步的同一张图做差分——两格互换标 `swap`，其它变化标 `active`（写入）。
 `compare`（"这一步在比较"）推断不出来，要用户自己 `mark()`。
 
 ---
 
-## 6. 用户可见的 API（注入到 `__builtins__` 同级命名空间）
+## 6. 多视图：主舞台 + 卫星卡
+
+每帧不只挑一个变量，而是**并列最多 4 个**（`PlaygroundView`）。
+第一个是主舞台，其余最多 3 张卫星卡渲染在舞台下方；点任意一张，
+它就升成主舞台（纯前端重排，不用重跑），点「正在看 x ↺」还原。
+
+为什么：`queue`、`seen`、`obj` 在"只挑一个"的规则下永远输给 `adj`，
+BFS 的一半数据就消失了。并列之后 **总有东西可看**，歧义交给用户。
+`show()` 从"必须会的开关"退化成"我想固定看这个"的高级用法。
+
+排序规则：
+
+1. 上一步的主舞台变量还在 → 继续当主舞台（粘性，防止画面跳）；
+2. 否则按形态优先级：`array > matrix > graph > tree > linked-list > queue > stack > set > text`；
+3. 同分按变量名排，保证同一份代码每次跑出来的图一样；
+4. 同一个对象被两个名字引用时只画一次；
+5. `text` 只在没有别的结构时才出现（避免"当前元素是字符串"占一张卡）。
+
+---
+
+## 7. 用户可见的 API（注入到 `__builtins__` 同级命名空间）
 
 ```python
 show(x)                      # 钉住这个值：之后每帧都画它
@@ -142,13 +172,13 @@ mark(0, kind="compare")      # 给当前这一帧的第 0 格加语义高亮
 
 ---
 
-## 7. 前端结构（没有新造轮子）
+## 8. 前端结构（没有新造轮子）
 
 | 复用 | 位置 |
 |---|---|
 | 播放器 / 播放条 / 键盘 | `features/player/usePlayer.ts`、`PlaybackBar.tsx` |
-| 图分发 | `features/visualization/Visualizer.tsx`（新增 matrix 一个 case） |
-| 数组 / 图 / 树 / 链表渲染 | 原样复用；树阶段新增可选 `title` / `hint`（用户对象不是 BST） |
+| 图分发 | `features/visualization/Visualizer.tsx`（新增 matrix / set / text 三个 case） |
+| 数组 / 图 / 树 / 链表 / 栈 / 队列渲染 | 原样复用；树阶段新增可选 `title` / `hint`（用户对象不是 BST），并支持 N 叉 |
 | 帧卡片 | 从 `CallStackStage` 抽出 `FrameStack`，函数页和这里共用 |
 | 语法着色 | `features/code/tokenizePython.ts` |
 
@@ -156,7 +186,8 @@ mark(0, kind="compare")      # 给当前这一帧的第 0 格加语义高亮
 |---|---|
 | 可编辑代码面板（透明 textarea 盖高亮层） | `features/playground/CodeEditor.tsx` |
 | 舞台包装（有图 → Visualizer，无图 → 调用栈） | `features/playground/PlaygroundStage.tsx` |
-| 矩阵渲染 | `features/visualization/MatrixStage.tsx` |
+| 卫星卡（并列候选 + 点击提升） | `features/playground/SatelliteCard.tsx` |
+| 矩阵 / 集合 / 字符串渲染 | `features/visualization/{MatrixStage,SetStage,TextStage}.tsx` |
 | 执行 hook | `features/playground/usePlayground.ts` |
 | 页面 | `pages/PlaygroundPage.tsx` |
 
@@ -176,11 +207,14 @@ mark(0, kind="compare")      # 给当前这一帧的第 0 格加语义高亮
 
 ---
 
-## 8. 已知边界
+## 9. 已知边界
 
 - 只有 `print` 的输出，没有 `input()`（会 `EOFError`）。
 - 不支持多文件 / 相对导入。
 - 一次执行的帧是完整快照，payload 会涨：400 步的排序约 35KB，
   深递归（50 层）约 290KB。上限 2000 步时最坏几 MB，gzip 后仍在可接受范围。
-- 自动推断可能选错主角（比如 BFS 里同时有 `adj`、`seen`、`queue`）。
-  这是设计上的取舍：宁可给一个能看的图 + 允许 `show()` 覆盖，也不做"猜用户意图"。
+- 自动推断可能选错主角。这是设计上的取舍：主舞台 + 卫星卡并列 + `show()` 覆盖，
+  而不是"猜得更准"。
+- **对象之间的引用关系不画**：`a.child = b` 里普通对象只显示属性表，
+  不画成引用图（要新渲染器，见 ROADMAP）。
+- 集合里的元素不排序语义，画成 chips；`dict` 的键顺序按插入顺序截断。

@@ -30,14 +30,24 @@ const NODE_R = 24
 const GAP_X = 68
 const GAP_Y = 96
 
+/** 一个节点的孩子。二叉树用 left/right，N 叉树用 children，两者取并集。 */
+export function childrenOf(node: TreeNode): string[] {
+  if (node.children && node.children.length > 0) return node.children
+  return [node.left, node.right].filter((id): id is string => Boolean(id))
+}
+
+function isNary(nodes: TreeNode[]): boolean {
+  return nodes.some((node) => Array.isArray(node.children) && node.children.length > 0)
+}
+
 /**
  * 树的布局。坐标在前端算（ADR-007），后端只给拓扑。
  *
- * 两种布局对应两类树：
- * - `inorder`：横坐标按中序遍历编号。BST 这样画出来天然是从左到右有序的，
+ * 三种布局：
+ * - `inorder`（二叉）：横坐标按中序遍历编号。BST 这样画出来天然是从左到右有序的，
  *   一眼就能看出"左小右大"。
- * - `level`：横坐标按层内位置均分。堆用这个，因为节点顺序和数组下标一一对应，
- *   图上的位置才有意义。
+ * - `level`：横坐标按层内位置均分。堆用这个，因为节点顺序和数组下标一一对应。
+ * - `tidy`（N 叉）：叶子按出现顺序占槽位，父节点居中于第一个和最后一个孩子之间。
  */
 export function layoutTree(
   nodes: TreeNode[],
@@ -52,7 +62,27 @@ export function layoutTree(
   const positioned = new Map<string, { x: number; depth: number }>()
   let maxDepth = 0
 
-  if (mode === 'inorder') {
+  if (mode === 'inorder' && isNary(nodes)) {
+    // 叶子从左到右依次占位，父节点取第一个和最后一个孩子的中点
+    let slot = 0
+    const walk = (id: string, depth: number): number | null => {
+      const node = byId.get(id)
+      if (!node) return null
+      maxDepth = Math.max(maxDepth, depth)
+      const kids = childrenOf(node).filter((child) => byId.has(child))
+      if (kids.length === 0) {
+        const x = slot
+        slot += 1
+        positioned.set(id, { x, depth })
+        return x
+      }
+      const childXs = kids.map((child) => walk(child, depth + 1)).filter((x): x is number => x !== null)
+      const x = childXs.length > 0 ? (childXs[0] + childXs[childXs.length - 1]) / 2 : slot++
+      positioned.set(id, { x, depth })
+      return x
+    }
+    walk(rootId, 0)
+  } else if (mode === 'inorder') {
     // 中序遍历给每个节点一个递增的序号，横坐标 = 序号
     let counter = 0
     const walk = (id: string | null, depth: number) => {
@@ -70,7 +100,7 @@ export function layoutTree(
     // 层序：第 d 层有 2^d 个"槽位"，节点落在自己那一格的中心
     const queue: { id: string; index: number; depth: number }[] = [
       { id: rootId, index: 0, depth: 0 },
-    ]
+    ];
     while (queue.length > 0) {
       const current = queue.shift()!
       const node = byId.get(current.id)
@@ -78,7 +108,6 @@ export function layoutTree(
       maxDepth = Math.max(maxDepth, current.depth)
       positioned.set(current.id, { x: current.index, depth: current.depth })
 
-      const base = 2 ** (current.depth + 1) - 1
       const leftSlot = 2 * current.index
       if (node.left) {
         queue.push({ id: node.left, index: leftSlot, depth: current.depth + 1 })
@@ -86,7 +115,6 @@ export function layoutTree(
       if (node.right) {
         queue.push({ id: node.right, index: leftSlot + 1, depth: current.depth + 1 })
       }
-      void base
     }
   }
 
@@ -113,8 +141,7 @@ export function layoutTree(
   for (const node of nodes) {
     const parent = centerOf.get(node.id)
     if (!parent) continue
-    for (const childId of [node.left, node.right]) {
-      if (!childId) continue
+    for (const childId of childrenOf(node)) {
       const child = centerOf.get(childId)
       if (!child) continue
       edges.push({

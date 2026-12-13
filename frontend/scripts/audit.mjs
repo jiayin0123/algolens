@@ -489,6 +489,25 @@ for (const theme of ['light', 'dark']) {
     graph ? `最长边 ${graph.longestEdge} / 卡片 ${graph.cards}` : '',
   )
 
+  // 卫星卡：并列的队列 / 集合不能把左栏撑破
+  await p.locator('h1').click()
+  await p.keyboard.press('End')
+  await p.waitForTimeout(300)
+  const satellites = await p.evaluate(() => {
+    const cards = [...document.querySelectorAll('[data-satellite]')]
+    const column = document.querySelector('[data-work-area] > div')
+    return {
+      count: cards.length,
+      overflow: column ? column.scrollWidth - column.clientWidth : 0,
+      names: cards.map((card) => card.getAttribute('data-satellite')),
+    }
+  })
+  check(
+    '自定义代码区：卫星卡并列且不撑破左栏',
+    satellites.count >= 2 && satellites.overflow <= 1,
+    `${satellites.names.join(' / ')} · 溢出 ${satellites.overflow}px`,
+  )
+
   await context.close()
 }
 

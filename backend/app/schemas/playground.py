@@ -46,6 +46,19 @@ class PlaygroundError(BaseModel):
     detail: str | None = Field(default=None, description="出错那一行的源码，便于定位")
 
 
+class PlaygroundView(BaseModel):
+    """一张候选图：主舞台 + 卫星卡共用这个结构。
+
+    为什么要并列多个而不是只挑一个：`deque`、`set`、标量在"只挑一个"的规则下
+    永远赢不过 `adj`，结果是 BFS 的一半数据看不见。并列之后由用户点选升降，
+    歧义交给人，不再靠猜。
+    """
+
+    name: str = Field(min_length=1)
+    state: State
+    role: Literal["main", "extra"] = "extra"
+
+
 class PlaygroundStep(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,11 +69,13 @@ class PlaygroundStep(BaseModel):
     description: str = Field(min_length=1, max_length=200)
     frames: list[Frame] = Field(default_factory=list)
     globals: dict[str, str] = Field(default_factory=dict)
-    """这一步要画的东西。None 表示"这段代码没有可画的数据结构"，
+    """主舞台画的东西。None 表示"这段代码没有可画的数据结构"，
     前端降级成调用栈视图，而不是留一块白板。"""
     viz: State | None = None
-    """viz 是从哪个变量推出来的，显示在图标题上（"a" / "dp"）。"""
+    """主舞台来自哪个变量，显示在图标题上（"a" / "dp"）。"""
     viz_name: str | None = None
+    """全部候选（主舞台排第一，最多 4 个）。viz 是它的第一个。"""
+    views: list[PlaygroundView] = Field(default_factory=list)
     """这一步被点名的位置。来自 mark()，以及和上一步对比出来的变化。"""
     highlights: list[Highlight] = Field(default_factory=list)
     """到这一步为止的全部 print 输出（完整快照，回退不需要重算）。"""

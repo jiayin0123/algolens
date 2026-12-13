@@ -25,7 +25,7 @@ from collections.abc import Callable
 from types import FrameType
 from typing import Any
 
-from app.playground import values
+from app.playground import hints, values
 
 FILENAME = "<playground>"
 MODULE = "<module>"
@@ -168,9 +168,9 @@ class Recorder:
         self._shown: tuple[str | None, Any] | None = None
         self._marks: list[dict[str, str]] = []
         self._prefer_name: str | None = None
-        self._prefer_kind: str | None = None
         self._prefer_state: dict[str, Any] | None = None
         self._prefer_owner: str | None = None
+        self._hints: dict[str, str] = {}
 
     # ── 用户 API ────────────────────────────────────────────
     def show(self, value: Any, name: str | None = None, as_: str | None = None) -> None:
@@ -227,22 +227,18 @@ class Recorder:
             merged.update(frame.f_locals)
         return merged
 
-    def _viz_for(self, frame: FrameType | None) -> tuple[str | None, dict[str, Any] | None]:
+    def _views(self, frame: FrameType | None) -> list[tuple[str, dict[str, Any]]]:
+        """这一步全部值得画的东西，第一个是主舞台。"""
         if self._shown is not None:
             label, forced = self._shown
             state = forced.state()
-            if state is not None:
-                return label or "值", state
-            return None, None
+            return [(label or "值", state)] if state is not None else []
 
         namespace = self._namespace(frame)
-        picked = values.pick(namespace, self._prefer_name, self._prefer_kind)
-        if picked is None:
-            return None, None
-        name, state = picked
-        self._prefer_name = name
-        self._prefer_kind = state["kind"]
-        return name, state
+        ranked = values.rank(namespace, self._hints, self._prefer_name)
+        if ranked:
+            self._prefer_name = ranked[0][0]
+        return ranked
 
     def _push(
         self,
@@ -257,7 +253,8 @@ class Recorder:
             self.truncated = True
             raise _BudgetExceeded()
 
-        name, viz = self._viz_for(frame)
+        views = self._views(frame)
+        name, viz = views[0] if views else (None, None)
 
         highlights: list[dict[str, str]] = []
         if viz is not None:
@@ -282,6 +279,10 @@ class Recorder:
                 "globals": self._globals_view(),
                 "viz": viz,
                 "viz_name": name,
+                "views": [
+                    {"name": view_name, "state": state, "role": "main" if index == 0 else "extra"}
+                    for index, (view_name, state) in enumerate(views)
+                ],
                 "highlights": highlights,
                 "output": self.output.snapshot(),
                 "changed": changed,
@@ -427,6 +428,10 @@ class Recorder:
             self._finish_with_error()
             return
 
+        # 跑之前先读一遍源码：deque / append+pop / set.add 这些操作语义
+        # 比"值长什么样"更能说明这是什么结构（见 hints.py）
+        self._hints = hints.analyze("\n".join(self.source_lines) + "\n")
+
         namespace: dict[str, Any] = {
             "__name__": "__main__",
             "__builtins__": _safe_builtins(),
@@ -567,6 +572,7 @@ def record(source: str, max_steps: int, timeout_ms: int) -> dict[str, Any]:
                 "globals": {},
                 "viz": None,
                 "viz_name": None,
+                "views": [],
                 "highlights": [],
                 "output": recorder.output.snapshot(),
                 "changed": [],
