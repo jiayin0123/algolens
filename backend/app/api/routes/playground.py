@@ -91,4 +91,5 @@ def run_playground(body: PlaygroundRequest, request: Request) -> PlaygroundRespo
         duration_ms=float(raw.get("duration_ms", outcome.get("elapsed_ms", 0.0))),
         output=raw.get("output", []),
         error=PlaygroundError.model_validate(error) if error else None,
+        auto_call=raw.get("auto_call"),
     )

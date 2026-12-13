@@ -162,6 +162,11 @@ export function PlaygroundPage() {
           <code className="font-mono">show(x)</code> 和{' '}
           <code className="font-mono">mark(i, kind=&quot;compare&quot;)</code>。
         </p>
+        <p className="mt-2 max-w-[44em] text-[12px] leading-relaxed text-ink-3">
+          也可以直接把算法库里的源码粘过来：<code className="font-mono">Tracer</code> 和{' '}
+          <code className="font-mono">trace</code> 在这里是同名的替身，<code className="font-mono">trace.compare / swap / pivot / focus</code>{' '}
+          会翻译成同样的高亮。只有函数定义、没有调用时，会自动拿一列数据跑一次。
+        </p>
       </header>
 
       <div
@@ -225,6 +230,17 @@ export function PlaygroundPage() {
                   </button>
                 )}
               </div>
+
+              {data?.auto_call && (
+                <p
+                  data-auto-call
+                  className="rounded-md border border-line bg-canvas-subtle px-3.5 py-2 font-mono text-[11px] text-ink-3"
+                >
+                  代码里没有调用语句，已自动执行{' '}
+                  <span className="text-ink-2">{data.auto_call}</span>
+                  <span className="ml-2 text-ink-3">（想换数据就自己写一行调用）</span>
+                </p>
+              )}
 
               <PlaybackBar
                 cursor={cursor}

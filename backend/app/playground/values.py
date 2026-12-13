@@ -241,6 +241,24 @@ def _as_graph_from_edges(pairs: Sequence[Any]) -> dict[str, Any] | None:
 
 
 # ── 树 / 链表 ────────────────────────────────────────────────
+def _has_field(value: Any, name: str) -> bool:
+    """对象上"真的有"这个字段吗。
+
+    不能用 hasattr：我们自己注入的 Tracer 有 __getattr__ 兜底，
+    `hasattr(tracer, "left")` 永远为真，会被误判成树节点。
+    实例属性在 __dict__ 里，类属性/属性方法在类型上。
+    """
+    if name in getattr(value, "__dict__", {}):
+        return True
+    return hasattr(type(value), name)
+
+
+def _field(value: Any, name: str) -> Any:
+    """读字段，顺手把"兜底出来的可调用对象"当成没有。"""
+    raw = getattr(value, name, None)
+    return None if callable(raw) else raw
+
+
 def _node_value(node: Any) -> Any:
     if isinstance(node, Mapping):
         for key in ("val", "value", "key", "data", "label", "name"):
@@ -248,8 +266,10 @@ def _node_value(node: Any) -> Any:
                 return node[key]
         return "?"
     for attr in ("val", "value", "key", "data"):
-        if hasattr(node, attr):
-            return getattr(node, attr)
+        if _has_field(node, attr):
+            found = _field(node, attr)
+            if found is not None:
+                return found
     return type(node).__name__
 
 
@@ -263,10 +283,10 @@ def _children_of(node: Any) -> list[tuple[str, Any]]:
         left, right = node.get("left"), node.get("right")
         return [(name, child) for name, child in ((".left", left), (".right", right)) if child is not None]
 
-    children = getattr(node, "children", None)
+    children = _field(node, "children")
     if isinstance(children, (list, tuple)):
         return [(f".children[{index}]", child) for index, child in enumerate(children) if child is not None]
-    left, right = getattr(node, "left", None), getattr(node, "right", None)
+    left, right = _field(node, "left"), _field(node, "right")
     return [(name, child) for name, child in ((".left", left), (".right", right)) if child is not None]
 
 
@@ -275,7 +295,7 @@ def _looks_like_tree(value: Any) -> bool:
         return False
     if isinstance(value, Mapping):
         return any(key in value for key in ("left", "right", "children", "kids"))
-    return any(hasattr(value, attr) for attr in ("left", "right", "children"))
+    return any(_has_field(value, attr) for attr in ("left", "right", "children"))
 
 
 def _as_tree(root: Any) -> dict[str, Any] | None:
@@ -316,8 +336,8 @@ def _looks_like_list_node(value: Any) -> bool:
         value is not None
         and not isinstance(value, SCALAR)
         and not isinstance(value, (list, tuple, Mapping, set, frozenset))
-        and hasattr(value, "next")
-        and any(hasattr(value, attr) for attr in ("val", "value", "key", "data"))
+        and _has_field(value, "next")
+        and any(_has_field(value, attr) for attr in ("val", "value", "key", "data"))
     )
 
 
@@ -453,6 +473,9 @@ def rank(
 
     for name, value in namespace.items():
         if name.startswith("_") or callable(value) or isinstance(value, type):
+            continue
+        # 我们注入的运行时对象（Tracer）不是用户的数据，永远不该上台
+        if type(value).__module__.startswith("app."):
             continue
         identity = id(value)
         if identity in seen_objects:

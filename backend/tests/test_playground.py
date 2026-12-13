@@ -442,6 +442,93 @@ def test_text_does_not_crowd_out_real_structures():
     assert "text" not in kinds
 
 
+# ── 粘贴算法页的源码（带 trace.* 埋点） ──────────────────────
+INSTRUMENTED_QUICK_SORT = '''def quick_sort(items: list[int], trace: Tracer):
+    def partition(lo, hi):
+        pivot = items[hi]
+        trace.pivot(hi, lo=lo, hi=hi)
+        i = lo - 1
+        for j in range(lo, hi):
+            trace.compare(j, hi, i=i, j=j)
+            if items[j] <= pivot:
+                i += 1
+                items[i], items[j] = items[j], items[i]
+                if i != j:
+                    trace.swap(i, j, i=i, j=j)
+        items[i + 1], items[hi] = items[hi], items[i + 1]
+        if i + 1 != hi:
+            trace.swap(i + 1, hi, i=i + 1, hi=hi)
+        return i + 1
+    def sort(lo, hi):
+        if lo >= hi:
+            return
+        trace.focus(lo, hi, lo=lo, hi=hi)
+        p = partition(lo, hi)
+        trace.mark([p], p=p)
+        sort(lo, p - 1)
+        sort(p + 1, hi)
+    trace.init()
+    sort(0, len(items) - 1)
+    trace.done(marks=range(len(items)))
+'''
+
+
+def test_instrumented_source_runs_with_tracer():
+    """算法页那段源码粘贴过来必须能跑：Tracer 是注入的替身。"""
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    assert payload["error"] is None
+    assert payload["total_steps"] > 50
+
+
+def test_instrumented_source_is_auto_called():
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    assert payload["auto_call"] == "quick_sort([5, 2, 9, 1, 5, 6])"
+
+
+def test_instrumented_source_produces_semantic_highlights():
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    kinds = {highlight["kind"] for step in payload["steps"] for highlight in step["highlights"]}
+    assert {"compare", "swap", "pivot", "sorted"} <= kinds
+
+
+def test_instrumented_source_ends_sorted():
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    last = payload["steps"][-1]
+    assert last["viz"]["kind"] == "array"
+    assert last["viz"]["items"] == [1, 2, 5, 5, 6, 9]
+
+
+def test_focus_becomes_array_span():
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    spans = [step["viz"].get("span") for step in payload["steps"] if step["viz"]]
+    assert any(span for span in spans), "trace.focus 应该映射成数组区间"
+
+
+def test_tracer_is_never_a_view():
+    payload = run(INSTRUMENTED_QUICK_SORT)
+    names = {view["name"] for step in payload["steps"] for view in step["views"]}
+    assert "trace" not in names
+
+
+def test_no_auto_call_when_code_calls_itself():
+    code = "def bubble(items):\n    return sorted(items)\n\nprint(bubble([3, 1]))\n"
+    payload = run(code)
+    assert payload["auto_call"] is None
+
+
+def test_no_auto_call_for_helper_without_entry_param_name():
+    payload = run("def helper(x):\n    return x\n")
+    assert payload["auto_call"] is None
+    assert payload["error"] is None
+
+
+def test_auto_call_failure_is_reported():
+    payload = run("def solve(items):\n    return items[99]\n")
+    assert payload["auto_call"] == "solve([5, 2, 9, 1, 5, 6])"
+    assert payload["error"]["type"] == "IndexError"
+    assert "自动调用" in payload["error"]["message"]
+
+
 # ── 输入校验 ────────────────────────────────────────────────
 def test_empty_code_rejected():
     response = client.post("/api/v1/playground/run", json={"code": ""})

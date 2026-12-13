@@ -1066,6 +1066,53 @@ check(
   String(await page.locator('[data-tree-node]').count()),
 )
 
+// 粘贴算法库里的源码（带 trace.* 埋点）：Tracer 是注入的替身，没有调用语句时自动调用
+await editor.fill(`def quick_sort(items: list[int], trace: Tracer):
+    def partition(lo, hi):
+        pivot = items[hi]
+        trace.pivot(hi, lo=lo, hi=hi)
+        i = lo - 1
+        for j in range(lo, hi):
+            trace.compare(j, hi, i=i, j=j)
+            if items[j] <= pivot:
+                i += 1
+                items[i], items[j] = items[j], items[i]
+                if i != j:
+                    trace.swap(i, j, i=i, j=j)
+        items[i + 1], items[hi] = items[hi], items[i + 1]
+        if i + 1 != hi:
+            trace.swap(i + 1, hi, i=i + 1, hi=hi)
+        return i + 1
+    def sort(lo, hi):
+        if lo >= hi:
+            return
+        trace.focus(lo, hi, lo=lo, hi=hi)
+        p = partition(lo, hi)
+        trace.mark([p], p=p)
+        sort(lo, p - 1)
+        sort(p + 1, hi)
+    trace.init()
+    sort(0, len(items) - 1)
+    trace.done(marks=range(len(items)))
+`)
+await page.getByRole('button', { name: '运行', exact: true }).click()
+await page.waitForTimeout(2500)
+
+const autoCallNote = await page.locator('[data-auto-call]').textContent().catch(() => '')
+check(
+  '自定义代码区：粘贴算法源码后自动调用',
+  /已自动执行 quick_sort/.test(autoCallNote ?? ''),
+  (autoCallNote ?? '').slice(0, 36),
+)
+
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+const sortedBars = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-bar]')].map((el) => el.textContent.trim()).join(','),
+)
+check('自定义代码区：粘贴的源码跑出排序结果', sortedBars === '1,2,5,5,6,9', sortedBars)
+
 // 改了代码却没运行：必须明说"图上还是上一次的帧"，否则用户以为坏了
 await editor.fill('xs = [9, 8, 7]\nprint(xs)\n')
 await page.waitForTimeout(300)

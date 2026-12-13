@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import builtins
+import inspect
 import linecache
 import math
 import sys
@@ -25,7 +26,7 @@ from collections.abc import Callable
 from types import FrameType
 from typing import Any
 
-from app.playground import hints, values
+from app.playground import hints, tracer, values
 
 FILENAME = "<playground>"
 MODULE = "<module>"
@@ -34,6 +35,11 @@ MAX_DEPTH = 50
 MAX_OUTPUT_LINES = 200
 MAX_OUTPUT_LINE_CHARS = 240
 MAX_SOURCE_LINE = 120
+
+# 没有调用语句时，拿哪一列数据去喂入口函数
+AUTO_CALL_DATA = [5, 2, 9, 1, 5, 6]
+# 只认这几个参数名，避免把 `def helper(x)` 这种也当成入口
+AUTO_CALL_PARAMS = {"items", "arr", "array", "data", "xs", "nums", "values"}
 
 # 允许 import 的模块。放的是"本科生写算法会用到的"，
 # 不放 os / sys / socket / subprocess / importlib —— 原因见 runner.py 的说明。
@@ -171,6 +177,8 @@ class Recorder:
         self._prefer_state: dict[str, Any] | None = None
         self._prefer_owner: str | None = None
         self._hints: dict[str, str] = {}
+        self.auto_call: str | None = None
+        self._invoked = False
 
     # ── 用户 API ────────────────────────────────────────────
     def show(self, value: Any, name: str | None = None, as_: str | None = None) -> None:
@@ -214,6 +222,13 @@ class Recorder:
         module = next((f for f in self._frames if f["function"] == MODULE), None)
         if module is not None:
             return dict(module["locals"])
+        # 模块帧已经出栈（自动调用、或脚本跑完之后）：直接读活的帧
+        if self._module_frame is not None:
+            return {
+                name: values.display(value)
+                for name, value in self._module_frame.f_locals.items()
+                if not name.startswith("__") and name not in ("show", "mark", "Tracer", "trace")
+            }
         return {}
 
     def _namespace(self, frame: FrameType | None) -> dict[str, Any]:
@@ -267,6 +282,14 @@ class Recorder:
             self._prefer_owner = None
         highlights.extend(self._marks)
         self._marks = []
+
+        # 粘贴进来的算法代码带着 trace.* 埋点：把它们换成真正的语义高亮
+        traced, span = tracer.take_all()
+        highlights.extend(traced)
+        if span is not None and views and views[0][1].get("kind") == "array":
+            views[0] = (views[0][0], {**views[0][1], "span": [span[0], span[1]]})
+            if name == views[0][0]:
+                viz = views[0][1]
 
         self.steps.append(
             {
@@ -334,6 +357,8 @@ class Recorder:
         return created
 
     def _on_call(self, frame: FrameType) -> None:
+        if frame.f_code.co_name != MODULE:
+            self._invoked = True
         if len(self._frames) >= MAX_DEPTH:
             self.truncated = True
             raise _DepthExceeded()
@@ -414,6 +439,7 @@ class Recorder:
         }
 
     def run(self) -> None:
+        tracer.reset()
         linecache.cache[FILENAME] = (
             sum(len(line) + 1 for line in self.source_lines),
             None,
@@ -437,6 +463,10 @@ class Recorder:
             "__builtins__": _safe_builtins(),
             "show": self.show,
             "mark": self.mark,
+            # 粘贴算法页源码时需要它们：Tracer 是那种写法里的类型注解，
+            # trace 是模块级的默认实例（有些代码不通过参数拿 tracer）
+            "Tracer": tracer.Tracer,
+            "trace": tracer.Tracer(),
         }
 
         previous_trace = sys.gettrace()
@@ -446,6 +476,9 @@ class Recorder:
         sys.stdout = self.output  # type: ignore[assignment]
         try:
             exec(code, namespace)  # noqa: S102 - 在隔离子进程里执行，见 runner.py
+            # 粘贴的算法源码通常只有定义、没有调用：自动拿一列数据喂一次，
+            # 否则用户会看到"运行了，但什么都没发生"
+            self._auto_invoke(namespace)
         except _BudgetExceeded:
             self.truncated = True
         except _DepthExceeded:
@@ -476,6 +509,54 @@ class Recorder:
             self._finish_with_error()
         else:
             self._finish_ok()
+
+    def _pick_entry(self, namespace: dict[str, Any]) -> tuple[Any, bool, str] | None:
+        """找"看起来是算法入口"的函数：第一个参数叫 items/arr/xs…，最多再带一个 trace。"""
+        best: tuple[Any, bool, str] | None = None
+        for _name, value in namespace.items():
+            if not callable(value) or isinstance(value, type):
+                continue
+            code_obj = getattr(value, "__code__", None)
+            if code_obj is None or code_obj.co_filename != FILENAME:
+                continue
+            try:
+                params = list(inspect.signature(value).parameters.values())
+            except (TypeError, ValueError):
+                continue
+            if not params or params[0].name not in AUTO_CALL_PARAMS:
+                continue
+            if any(param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD) for param in params):
+                continue
+            if len(params) == 1:
+                best = (value, False, params[0].name)
+            elif len(params) == 2 and params[1].name in ("trace", "tracer"):
+                best = (value, True, params[0].name)
+        return best
+
+    def _auto_invoke(self, namespace: dict[str, Any]) -> None:
+        if self._invoked or self.error is not None:
+            return
+        entry = self._pick_entry(namespace)
+        if entry is None:
+            return
+
+        function, wants_tracer, data_name = entry
+        data = list(AUTO_CALL_DATA)
+        # 把喂进去的那列数据绑到模块命名空间：不然它只是某个函数的局部变量，
+        # 调用结束后舞台上就空了——用户看不到"最后排成什么样"
+        namespace[data_name] = data
+        args: list[Any] = [data]
+        if wants_tracer:
+            args.append(tracer.Tracer())
+
+        self.auto_call = f"{function.__name__}({values.display(data)})"
+        try:
+            function(*args)
+        except _Abort:
+            raise
+        except BaseException as exc:  # noqa: BLE001 - 自动调用失败也要变成可读错误
+            self.error = self._runtime_error(exc)
+            self.error["message"] = f"自动调用 {function.__name__}(...) 失败：{self.error['message']}"
 
     def _runtime_error(self, exc: BaseException) -> dict[str, Any]:
         line: int | None = None
@@ -586,6 +667,7 @@ def record(source: str, max_steps: int, timeout_ms: int) -> dict[str, Any]:
         "truncated": recorder.truncated,
         "output": recorder.output.snapshot(),
         "error": recorder.error,
+        "auto_call": recorder.auto_call,
         "duration_ms": round((time.monotonic() - started) * 1000, 2),
         "limits": {"max_steps": max_steps, "timeout_ms": timeout_ms},
     }

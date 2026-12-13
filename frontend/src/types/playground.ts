@@ -53,6 +53,8 @@ export interface PlaygroundResponse {
   duration_ms: number
   output: string[]
   error: PlaygroundError | null
+  /** 代码只定义了函数、没有调用时，后端自动喂了一列默认数据 */
+  auto_call: string | null
 }
 
 export const PLAYGROUND_EVENT_LABEL: Record<PlaygroundEvent, string> = {

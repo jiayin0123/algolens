@@ -170,6 +170,39 @@ mark(0, kind="compare")      # 给当前这一帧的第 0 格加语义高亮
   如果整个重新绑定（`a = sorted(a)`），要再 `show(a)` 一次。
 - `mark` 的 kind 只接受 `HighlightKind` 里的值，写错立刻抛 `ValueError`。
 
+### 7.1 粘贴算法库的源码也能跑
+
+最容易拿到的"可改代码"就是算法页那段源码，而它是带埋点的。所以这里注入了一个同名的
+`Tracer`（`playground/tracer.py`）：
+
+```python
+def quick_sort(items: list[int], trace: Tracer):   # ← Tracer 在这里有定义
+    ...
+    trace.compare(j, hi, i=i, j=j)                 # ← 翻译成"比较"高亮
+    trace.focus(lo, hi)                            # ← 翻译成数组处理区间
+```
+
+| `trace.*` | 效果 |
+|---|---|
+| `compare` / `compare_key` / `probe` | `compare` 高亮 |
+| `swap` | `swap` 高亮 |
+| `pivot` / `select` | `pivot` 高亮 |
+| `write` / `place` / `shift` / `copied` | `active`（写入）高亮 |
+| `mark` / `done` / `found` | `sorted` 高亮 |
+| `focus(lo, hi)` | 数组的 `span` 区间 |
+| 其它不认识的方法 | 当"没点名"处理，**不抛异常**（粘贴的代码不该因为多调一个方法就整段跑不起来） |
+
+高亮是"下一步生效"的：`trace.compare(...)` 在行事件之后才执行，所以它记录的动作
+挂到紧随其后的那一帧上。
+
+**没有调用语句时自动调用**：粘贴过来的通常只有 `def`，没有 `quick_sort(data, Tracer())`。
+执行完如果一行都没跑过用户函数，就找一个"看起来是入口"的函数——第一个参数叫
+`items` / `arr` / `array` / `data` / `xs` / `nums` / `values`，最多再带一个 `trace`——
+用 `[5, 2, 9, 1, 5, 6]` 调一次，并把这一列数据绑到同名模块变量上（否则函数返回后舞台上就空了）。
+响应里的 `auto_call` 字段会写明调用了什么，前端在舞台下方显示。
+
+规则是"只认保守的命名"，`def helper(x)` 不会被误调。
+
 ---
 
 ## 8. 前端结构（没有新造轮子）

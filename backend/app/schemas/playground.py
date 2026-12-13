@@ -92,3 +92,6 @@ class PlaygroundResponse(BaseModel):
     duration_ms: float = 0.0
     output: list[str] = Field(default_factory=list)
     error: PlaygroundError | None = None
+    """代码只定义了函数、没有调用时，自动拿一列默认数据喂了一次。
+    这里记下调用表达式（形如 "quick_sort([5, 2, 9, 1, 5, 6])"），前端要明说。"""
+    auto_call: str | None = None
