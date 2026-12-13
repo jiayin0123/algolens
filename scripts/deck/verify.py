@@ -1,4 +1,4 @@
-"""程序化校验 PPT：形状是否越界、文本是否可能溢出文本框。
+﻿"""程序化校验 PPT：形状是否越界、文本是否可能溢出文本框。
 
 python-pptx 无法测量真实排版，所以这里用保守估算：
 中文字符按 1em 宽、拉丁按 0.55em 宽，行高按 1.45em。
@@ -16,7 +16,7 @@ from pptx.util import Emu
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parents[2]
-DECK = ROOT / "docs" / "AlgoLens-课程答辩.pptx"
+DECK = ROOT / "docs" / "AlgoLens-刘家印-2510110499.pptx"
 
 EMU_PER_INCH = 914400
 

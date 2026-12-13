@@ -1,8 +1,7 @@
-"""生成 AlgoLens 答辩 PPT（产品体验版）。
+﻿"""生成 AlgoLens 答辩 PPT（产品体验版 · 16 页 · 字号加大）。
 
-这一版的重心从「技术实现」挪到「用户体验」：
-先讲清楚网站结构和一次完整的操作，再逐个拆解四个交互，
-架构原理压到最后用一页说完。
+重心：先讲清楚网站结构和一次完整的操作，再逐个拆解四个交互，
+然后两个实验室；实现原理放在最后三页，讲「看得懂的原理」而不是术语。
 
 设计沿用项目自己的设计系统（暖纸白底 + 单一冷强调 + 发丝线）。
 """
@@ -21,9 +20,9 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "docs" / "deck-assets"
-OUT = ROOT / "docs" / "AlgoLens-课程答辩.pptx"
+OUT = ROOT / "docs" / "AlgoLens-刘家印-2510110499.pptx"
 
-# ── 设计 token（与 frontend/src/styles/tokens.css 一致）──────────
+# ── 设计 token ─────────────────────────────────────────
 CANVAS = RGBColor(0xFB, 0xFA, 0xF8)
 SURFACE = RGBColor(0xFF, 0xFF, 0xFF)
 INK = RGBColor(0x1A, 0x19, 0x17)
@@ -51,28 +50,14 @@ BLANK = prs.slide_layouts[6]
 # ── 基础工具 ────────────────────────────────────────────
 def new_slide():
     slide = prs.slides.add_slide(BLANK)
-    background = slide.background.fill
-    background.solid()
-    background.fore_color.rgb = CANVAS
+    fill = slide.background.fill
+    fill.solid()
+    fill.fore_color.rgb = CANVAS
     return slide
 
 
-def text(
-    slide,
-    value: str,
-    *,
-    left: float,
-    top: float,
-    width: float,
-    height: float,
-    size: float = 16,
-    color: RGBColor = INK,
-    bold: bool = False,
-    font: str = FONT,
-    align=PP_ALIGN.LEFT,
-    anchor=MSO_ANCHOR.TOP,
-    line_spacing: float = 1.35,
-):
+def text(slide, value, *, left, top, width, height, size=18, color=INK, bold=False,
+         font=FONT, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, line_spacing=1.35):
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     frame = box.text_frame
     frame.word_wrap = True
@@ -80,7 +65,7 @@ def text(
     for attr in ("margin_left", "margin_right", "margin_top", "margin_bottom"):
         setattr(frame, attr, 0)
 
-    for index, line in enumerate(value.split("\n")):
+    for index, line in enumerate(str(value).split("\n")):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = align
         paragraph.line_spacing = line_spacing
@@ -93,10 +78,9 @@ def text(
     return box
 
 
-def rule(slide, *, top: float, left: float = MARGIN, width: float = CONTENT_W, color=BORDER):
-    line = slide.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(width), Emu(9525)
-    )
+def rule(slide, *, top, left=MARGIN, width=CONTENT_W, color=BORDER):
+    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top),
+                                  Inches(width), Emu(9525))
     line.fill.solid()
     line.fill.fore_color.rgb = color
     line.line.fill.background()
@@ -104,25 +88,24 @@ def rule(slide, *, top: float, left: float = MARGIN, width: float = CONTENT_W, c
     return line
 
 
-def label(slide, value: str):
-    text(slide, value.upper(), left=MARGIN, top=0.5, width=CONTENT_W, height=0.25, size=10.5, color=INK3)
+def label(slide, value):
+    text(slide, value.upper(), left=MARGIN, top=0.46, width=CONTENT_W, height=0.28,
+         size=12, color=INK3)
 
 
-def title(slide, value: str, *, size: float = 30):
-    text(slide, value, left=MARGIN, top=0.82, width=CONTENT_W, height=0.9,
+def title(slide, value, *, size=34):
+    text(slide, value, left=MARGIN, top=0.8, width=CONTENT_W, height=0.9,
          size=size, color=INK, bold=True, line_spacing=1.2)
 
 
-def page_number(slide, index: int, total: int):
-    text(slide, f"{index:02d}", left=SLIDE_W - MARGIN - 0.6, top=SLIDE_H - 0.58,
-         width=0.6, height=0.3, size=10, color=INK3, font=MONO, align=PP_ALIGN.RIGHT)
-    text(slide, f"AlgoLens · {index}/{total}", left=MARGIN, top=SLIDE_H - 0.58,
-         width=4.5, height=0.3, size=10, color=INK3)
+def page_number(slide, index, total):
+    text(slide, f"{index:02d}", left=SLIDE_W - MARGIN - 0.6, top=SLIDE_H - 0.56,
+         width=0.6, height=0.3, size=11, color=INK3, font=MONO, align=PP_ALIGN.RIGHT)
+    text(slide, f"AlgoLens · {index}/{total}", left=MARGIN, top=SLIDE_H - 0.56,
+         width=4.5, height=0.3, size=11, color=INK3)
 
 
-def picture(slide, path: Path, *, left: float, top: float, width: float, height: float,
-            framed: bool = False) -> tuple[float, float, float, float]:
-    """按原比例放进给定框，居中。返回实际绘制区域（供打标注点用）。"""
+def picture(slide, path, *, left, top, width, height, framed=False):
     with Image.open(path) as image:
         ratio = image.size[0] / image.size[1]
 
@@ -135,27 +118,22 @@ def picture(slide, path: Path, *, left: float, top: float, width: float, height:
     offset_y = top + (height - draw_h) / 2
 
     if framed:
-        frame = slide.shapes.add_shape(
-            MSO_SHAPE.ROUNDED_RECTANGLE,
-            Inches(offset_x), Inches(offset_y), Inches(draw_w), Inches(draw_h),
-        )
+        frame = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(offset_x),
+                                       Inches(offset_y), Inches(draw_w), Inches(draw_h))
         frame.fill.background()
         frame.line.color.rgb = BORDER
         frame.line.width = Pt(0.75)
         frame.shadow.inherit = False
         frame.adjustments[0] = 0.02
 
-    slide.shapes.add_picture(
-        str(path), Inches(offset_x), Inches(offset_y), Inches(draw_w), Inches(draw_h)
-    )
+    slide.shapes.add_picture(str(path), Inches(offset_x), Inches(offset_y),
+                             Inches(draw_w), Inches(draw_h))
     return offset_x, offset_y, draw_w, draw_h
 
 
-def badge(slide, number: str, *, left: float, top: float, size: float = 0.32,
-          color: RGBColor = ACCENT):
-    shape = slide.shapes.add_shape(
-        MSO_SHAPE.OVAL, Inches(left), Inches(top), Inches(size), Inches(size)
-    )
+def badge(slide, number, *, left, top, size=0.34, color=ACCENT):
+    shape = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(left), Inches(top),
+                                   Inches(size), Inches(size))
     shape.fill.solid()
     shape.fill.fore_color.rgb = color
     shape.line.color.rgb = CANVAS
@@ -169,45 +147,54 @@ def badge(slide, number: str, *, left: float, top: float, size: float = 0.32,
     paragraph.alignment = PP_ALIGN.CENTER
     run = paragraph.add_run()
     run.text = number
-    run.font.size = Pt(9)
+    run.font.size = Pt(10)
     run.font.bold = True
     run.font.color.rgb = CANVAS
     run.font.name = MONO
 
 
-def bullet_rows(slide, rows, *, left: float, top: float, width: float, gap: float,
-                size: float = 12.5, show_rule: bool = True):
-    for index, (head, body) in enumerate(rows):
-        row_top = top + index * gap
-        text(slide, head, left=left, top=row_top, width=width, height=0.3,
-             size=size, color=INK, bold=True)
-        text(slide, body, left=left, top=row_top + 0.34, width=width, height=0.5,
-             size=11, color=INK3, line_spacing=1.5)
-        if show_rule:
-            rule(slide, top=row_top + gap - 0.16, left=left, width=width)
+def card(slide, *, left, top, width, height, accent=None):
+    box = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top),
+                                 Inches(width), Inches(height))
+    box.fill.solid()
+    box.fill.fore_color.rgb = SURFACE
+    box.line.color.rgb = BORDER
+    box.line.width = Pt(0.75)
+    box.shadow.inherit = False
+    box.adjustments[0] = 0.05
+    if accent is not None:
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top),
+                                     Inches(0.045), Inches(height))
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = accent
+        bar.line.fill.background()
+        bar.shadow.inherit = False
+    return box
 
 
-TOTAL = 13
+TOTAL = 17
 LAYOUT = json.loads((ASSETS / "layout.json").read_text(encoding="utf-8"))
 
 
 # ── 01 封面 ─────────────────────────────────────────────
 slide = new_slide()
-text(slide, "PYTHON 课程设计", left=MARGIN, top=1.5, width=CONTENT_W, height=0.3,
-     size=11, color=INK3)
-text(slide, "AlgoLens", left=MARGIN, top=1.9, width=CONTENT_W, height=1.4,
-     size=74, color=INK, bold=True, line_spacing=1.0)
-text(slide, "让算法的执行过程可以「回放」", left=MARGIN, top=3.32, width=CONTENT_W,
-     height=0.6, size=27, color=ACCENT, bold=True)
+text(slide, "PYTHON 课程设计", left=MARGIN, top=1.45, width=CONTENT_W, height=0.32,
+     size=13, color=INK3)
+text(slide, "刘家印　·　2026 年 12 月 8 日", left=SLIDE_W - MARGIN - 3.6, top=1.45,
+     width=3.6, height=0.32, size=13, color=INK3, align=PP_ALIGN.RIGHT)
+text(slide, "AlgoLens", left=MARGIN, top=1.85, width=CONTENT_W, height=1.4,
+     size=76, color=INK, bold=True, line_spacing=1.0)
+text(slide, "让算法的执行过程可以「回放」", left=MARGIN, top=3.3, width=CONTENT_W,
+     height=0.62, size=29, color=ACCENT, bold=True)
 text(slide, "代码高亮、可视化、讲解、进度条——四样东西始终对齐在同一步上。\n"
            "不是播放动画，是做了一把能停在任意一步的「放大镜」。",
-     left=MARGIN, top=4.2, width=8.6, height=1.0, size=15, color=INK2, line_spacing=1.6)
+     left=MARGIN, top=4.2, width=9.2, height=1.0, size=17, color=INK2, line_spacing=1.6)
 
 rule(slide, top=5.66)
 text(slide, "25 个算法  ·  11 个函数实验  ·  4 种调度  ·  2 个死锁演示",
-     left=MARGIN, top=5.86, width=CONTENT_W, height=0.3, size=11, color=INK3, font=MONO)
+     left=MARGIN, top=5.86, width=CONTENT_W, height=0.34, size=13, color=INK3, font=MONO)
 text(slide, "Python · FastAPI · React  ·  免安装、免登录，打开就能用",
-     left=MARGIN, top=6.2, width=CONTENT_W, height=0.3, size=11, color=INK3)
+     left=MARGIN, top=6.22, width=CONTENT_W, height=0.34, size=13, color=INK3)
 page_number(slide, 1, TOTAL)
 
 
@@ -223,18 +210,34 @@ pains = [
     ("换个输入就抓瞎", "背下了流程，但输入一换，说不出它会怎么走。"),
 ]
 for index, (head, body) in enumerate(pains):
-    left = MARGIN + (index % 2) * 5.9
-    top = 2.25 + (index // 2) * 1.75
-    text(slide, f"0{index + 1}", left=left, top=top, width=0.5, height=0.3,
-         size=11, color=ACCENT, font=MONO)
-    text(slide, head, left=left + 0.55, top=top - 0.02, width=4.9, height=0.32,
-         size=15, color=INK, bold=True)
-    text(slide, body, left=left + 0.55, top=top + 0.4, width=4.9, height=0.6,
-         size=11.5, color=INK3, line_spacing=1.5)
+    left = MARGIN + (index % 2) * 5.95
+    top = 2.15 + (index // 2) * 1.62
+    text(slide, f"0{index + 1}", left=left, top=top, width=0.55, height=0.32,
+         size=12, color=ACCENT, font=MONO)
+    text(slide, head, left=left + 0.62, top=top - 0.03, width=4.9, height=0.34,
+         size=17, color=INK, bold=True)
+    text(slide, body, left=left + 0.62, top=top + 0.42, width=4.9, height=0.56,
+         size=13, color=INK3, line_spacing=1.5)
 
-rule(slide, top=6.15, color=ACCENT)
+# 面向谁：这一页顺带把受众说清楚
+rule(slide, top=5.15)
+text(slide, "这个项目面向谁", left=MARGIN, top=5.28, width=4.0, height=0.32,
+     size=12, color=INK3)
+audience = [
+    ("课程学生", "数据结构与算法课，边看边学"),
+    ("求职面试", "面试前快速过一遍流程"),
+    ("课堂教学", "投屏演示，随时停下讲解"),
+]
+for index, (head, body) in enumerate(audience):
+    left = MARGIN + index * 3.95
+    text(slide, head, left=left, top=5.68, width=2.8, height=0.32,
+         size=14, color=ACCENT, bold=True)
+    text(slide, body, left=left, top=6.04, width=3.4, height=0.32,
+         size=11, color=INK3)
+
+rule(slide, top=6.42, color=ACCENT)
 text(slide, "所以做了一个「可以停下来看」的东西：每一步都能停、能退、能解释。",
-     left=MARGIN, top=6.35, width=CONTENT_W, height=0.4, size=14, color=INK, bold=True)
+     left=MARGIN, top=6.54, width=CONTENT_W, height=0.34, size=15, color=INK, bold=True)
 page_number(slide, 2, TOTAL)
 
 
@@ -246,77 +249,46 @@ title(slide, "三个入口，一条主线")
 entries = [
     ("算法库", "25 个", ["排序 8 · 查找 2", "数据结构 5 · 图论 7", "分析 3"], ACCENT),
     ("函数实验室", "11 个", ["函数调用 3", "递归 2 · 作用域 2", "引用 2 · 高阶 2"], SUCCESS),
-    ("操作系统", "6 个", ["调度算法 4", "死锁演示 2"], RGBColor(0x9A, 0x5B, 0x1E)),
+    ("进程管理", "6 个", ["进程与线程（概念）", "调度算法 4", "死锁演示 2"],
+     RGBColor(0x9A, 0x5B, 0x1E)),
 ]
 for index, (head, count, items, color) in enumerate(entries):
     left = MARGIN + index * 3.95
-    box = slide.shapes.add_shape(
-        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(2.3), Inches(3.55), Inches(3.0)
-    )
-    box.fill.solid()
-    box.fill.fore_color.rgb = SURFACE
-    box.line.color.rgb = BORDER
-    box.line.width = Pt(0.75)
-    box.shadow.inherit = False
-    box.adjustments[0] = 0.04
-
-    bar = slide.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE, Inches(left), Inches(2.3), Inches(0.045), Inches(3.0)
-    )
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = color
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-
-    text(slide, head, left=left + 0.35, top=2.55, width=2.4, height=0.4,
-         size=17, color=INK, bold=True)
-    text(slide, count, left=left + 2.55, top=2.62, width=0.8, height=0.3,
-         size=12, color=color, font=MONO, align=PP_ALIGN.RIGHT)
+    card(slide, left=left, top=2.25, width=3.55, height=3.15, accent=color)
+    text(slide, head, left=left + 0.35, top=2.5, width=2.4, height=0.42,
+         size=19, color=INK, bold=True)
+    text(slide, count, left=left + 2.5, top=2.58, width=0.85, height=0.32,
+         size=13, color=color, font=MONO, align=PP_ALIGN.RIGHT)
     for row, item in enumerate(items):
-        text(slide, item, left=left + 0.35, top=3.15 + row * 0.42, width=2.9, height=0.3,
-             size=11.5, color=INK3)
-
-    rule(slide, top=4.62, left=left + 0.35, width=2.85)
-    text(slide, "→ 详情页：单步回放", left=left + 0.35, top=4.78, width=3.0, height=0.3,
-         size=10.5, color=color)
+        text(slide, item, left=left + 0.35, top=3.15 + row * 0.46, width=2.95, height=0.32,
+             size=13, color=INK3)
+    rule(slide, top=4.68, left=left + 0.35, width=2.85)
+    text(slide, "→ 详情页：单步回放", left=left + 0.35, top=4.84, width=3.05, height=0.32,
+         size=11.5, color=color)
 
 text(slide, "三个入口的详情页复用同一套播放器、代码面板和交互——"
            "学会一个，另外两个不用重新学。",
-     left=MARGIN, top=5.75, width=CONTENT_W, height=0.4, size=13, color=INK2)
-
+     left=MARGIN, top=5.72, width=CONTENT_W, height=0.42, size=15, color=INK2)
 text(slide, "顶部导航 · ⌘K 命令面板 · 深浅双主题 · 手机可用",
-     left=MARGIN, top=6.35, width=CONTENT_W, height=0.3, size=11, color=INK3, font=MONO)
+     left=MARGIN, top=6.4, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
 page_number(slide, 3, TOTAL)
 
 
 # ── 04 一次完整体验（带标注）───────────────────────────
 slide = new_slide()
 label(slide, "一次完整体验")
-title(slide, "打开一个算法，你会看到这四块", size=28)
+title(slide, "打开一个算法，你会看到这四块", size=30)
 
 img_left, img_top, img_w, img_h = picture(
-    slide, ASSETS / "detail-full.png", left=MARGIN, top=1.85, width=7.9, height=4.9,
+    slide, ASSETS / "detail-full.png", left=MARGIN, top=1.78, width=7.75, height=4.95,
     framed=True,
 )
-
-# 按 layout.json 里的真实坐标打标号（CSS px → 幻灯片英寸）
 viz = LAYOUT["viewport"]
 regions = LAYOUT["regions"]
-factors = (img_w / viz["width"], img_h / viz["height"])
-
-MARKS = [
-    ("1", "stage", 0.10),
-    ("2", "step", 0.10),
-    ("3", "code", 0.10),
-    ("4", "playback", 0.10),
-]
-for number, key, inset in MARKS:
-    x, y, w, h = regions[key]
-    badge(
-        slide, number,
-        left=img_left + x * factors[0] + inset,
-        top=img_top + y * factors[1] + inset,
-    )
+fx, fy = img_w / viz["width"], img_h / viz["height"]
+for number, key in (("1", "stage"), ("2", "step"), ("3", "code"), ("4", "playback")):
+    x, y, _, _ = regions[key]
+    badge(slide, number, left=img_left + x * fx + 0.1, top=img_top + y * fy + 0.1)
 
 legend = [
     ("①", "可视化舞台", "数组、栈、树、图……每一步的状态变化都画在这里"),
@@ -325,15 +297,15 @@ legend = [
     ("④", "播放进度条", "播放 / 暂停 / 单步 / 拖动 / 倍速"),
 ]
 for index, (mark, head, body) in enumerate(legend):
-    top = 2.05 + index * 1.16
-    text(slide, mark, left=9.15, top=top, width=0.4, height=0.32, size=14, color=ACCENT)
-    text(slide, head, left=9.55, top=top - 0.02, width=3.0, height=0.32,
-         size=13, color=INK, bold=True)
-    text(slide, body, left=9.55, top=top + 0.34, width=3.1, height=0.6,
-         size=10.5, color=INK3, line_spacing=1.5)
+    top = 1.95 + index * 1.18
+    text(slide, mark, left=9.0, top=top, width=0.42, height=0.34, size=15, color=ACCENT)
+    text(slide, head, left=9.42, top=top - 0.02, width=3.1, height=0.34,
+         size=14.5, color=INK, bold=True)
+    text(slide, body, left=9.42, top=top + 0.36, width=3.2, height=0.6,
+         size=11.5, color=INK3, line_spacing=1.5)
 
 text(slide, "四块内容都由同一个「当前步」驱动，所以永远不会各说各的。",
-     left=MARGIN, top=6.72, width=CONTENT_W, height=0.3, size=11.5, color=INK2)
+     left=MARGIN, top=6.56, width=CONTENT_W, height=0.3, size=13, color=INK2)
 page_number(slide, 4, TOTAL)
 
 
@@ -342,12 +314,12 @@ slide = new_slide()
 label(slide, "交互 ①")
 title(slide, "代码亮标：知道现在跑到哪一行")
 
-picture(slide, ASSETS / "panel-code.png", left=MARGIN, top=1.9, width=5.6, height=4.6,
+picture(slide, ASSETS / "panel-code.png", left=MARGIN, top=1.85, width=5.5, height=4.55,
         framed=True)
 
-intro = "左边这一栏就是代码面板。执行的每一刻，当前行都会被高亮，左边还有一条色条。"
-text(slide, intro, left=6.9, top=2.0, width=5.5, height=0.5,
-     size=12.5, color=INK2, line_spacing=1.5)
+text(slide, "左边这一栏就是代码面板。执行的每一刻，当前行都会被高亮，"
+           "左边还有一条色条，随时知道「跑到哪了」。",
+     left=6.75, top=1.95, width=5.65, height=0.7, size=13.5, color=INK2, line_spacing=1.55)
 
 points = [
     ("跟着执行走", "单步、播放、拖动，高亮行都跟着变，不会晚一拍。"),
@@ -355,21 +327,15 @@ points = [
     ("行号不会错", "行号由程序执行时自动读出来，不是手写的常量。"),
 ]
 for index, (head, body) in enumerate(points):
-    top = 2.75 + index * 1.15
-    text(slide, head, left=6.9, top=top, width=5.4, height=0.3, size=13, color=ACCENT, bold=True)
-    text(slide, body, left=6.9, top=top + 0.34, width=5.4, height=0.5,
-         size=11, color=INK3, line_spacing=1.5)
+    top = 2.95 + index * 1.18
+    text(slide, head, left=6.75, top=top, width=5.5, height=0.32,
+         size=14.5, color=ACCENT, bold=True)
+    text(slide, body, left=6.75, top=top + 0.36, width=5.6, height=0.5,
+         size=12, color=INK3, line_spacing=1.5)
 
-box = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(6.9), Inches(6.15),
-                             Inches(5.45), Inches(0.72))
-box.fill.solid()
-box.fill.fore_color.rgb = SURFACE
-box.line.color.rgb = BORDER
-box.line.width = Pt(0.75)
-box.shadow.inherit = False
-box.adjustments[0] = 0.12
+card(slide, left=6.75, top=6.12, width=5.62, height=0.76)
 text(slide, "演示：点代码第 10 行 → 画面直接跳到「交换」那一步",
-     left=7.15, top=6.35, width=5.0, height=0.32, size=11.5, color=INK)
+     left=7.0, top=6.32, width=5.2, height=0.34, size=12.5, color=INK)
 page_number(slide, 5, TOTAL)
 
 
@@ -378,9 +344,11 @@ slide = new_slide()
 label(slide, "交互 ②")
 title(slide, "进度条：能停、能倒、能跳")
 
-picture(slide, ASSETS / "panel-playback.png", left=MARGIN, top=2.05, width=11.6, height=1.45,
+picture(slide, ASSETS / "panel-playback.png", left=MARGIN, top=2.0, width=11.6, height=1.5,
         framed=True)
 
+text(slide, "一条进度条，配五个操作", left=MARGIN, top=3.8, width=CONTENT_W, height=0.36,
+     size=16, color=INK, bold=True)
 controls = [
     ("播放 / 暂停", "空格"),
     ("上一步 / 下一步", "← →"),
@@ -388,16 +356,14 @@ controls = [
     ("拖到任意一步", "点进度条任意位置"),
     ("调速", "0.5× – 4×"),
 ]
-text(slide, "一条进度条，配五个操作", left=MARGIN, top=3.85, width=CONTENT_W, height=0.34,
-     size=14, color=INK, bold=True)
 for index, (name, key) in enumerate(controls):
-    top = 4.32 + index * 0.44
-    text(slide, name, left=MARGIN, top=top, width=2.9, height=0.3, size=12, color=INK2)
-    text(slide, key, left=3.85, top=top, width=2.6, height=0.3, size=11.5, color=INK3, font=MONO)
+    top = 4.3 + index * 0.44
+    text(slide, name, left=MARGIN, top=top, width=3.0, height=0.32, size=13.5, color=INK2)
+    text(slide, key, left=4.0, top=top, width=3.2, height=0.32, size=13, color=INK3, font=MONO)
 
-rule(slide, top=6.55, color=ACCENT)
+rule(slide, top=6.5, color=ACCENT)
 text(slide, "回退不是「重跑一遍」，是直接取第 i 帧——所以拖到任意位置都是瞬间的。",
-     left=MARGIN, top=6.72, width=CONTENT_W, height=0.3, size=11.5, color=INK2)
+     left=MARGIN, top=6.56, width=CONTENT_W, height=0.32, size=13, color=INK2)
 page_number(slide, 6, TOTAL)
 
 
@@ -406,7 +372,7 @@ slide = new_slide()
 label(slide, "交互 ③")
 title(slide, "代码注解：每一步都说清「为什么」")
 
-picture(slide, ASSETS / "panel-step.png", left=MARGIN, top=2.0, width=11.6, height=2.35,
+picture(slide, ASSETS / "panel-step.png", left=MARGIN, top=1.95, width=11.6, height=2.45,
         framed=True)
 
 rows = [
@@ -415,37 +381,38 @@ rows = [
     ("能筛选", "「只看交换」把 48 步压到 15 步，讲重点时不用一直按下一步。"),
 ]
 for index, (head, body) in enumerate(rows):
-    top = 4.72 + index * 0.72
-    text(slide, head, left=MARGIN, top=top, width=1.5, height=0.3, size=12, color=ACCENT, bold=True)
-    text(slide, body, left=MARGIN + 1.55, top=top + 0.01, width=10.0, height=0.32,
-         size=11.5, color=INK3)
+    top = 4.78 + index * 0.74
+    text(slide, head, left=MARGIN, top=top, width=1.6, height=0.32,
+         size=13.5, color=ACCENT, bold=True)
+    text(slide, body, left=MARGIN + 1.7, top=top + 0.01, width=9.9, height=0.34,
+         size=12.5, color=INK3)
 page_number(slide, 7, TOTAL)
 
 
 # ── 08 六种可视化形态 ───────────────────────────────────
 slide = new_slide()
 label(slide, "可视化样例")
-title(slide, "六种数据结构，各有各的画法", size=28)
+title(slide, "六种数据结构，各有各的画法", size=30)
 
 SHAPES = [
     ("shape-array.png", "数组", "柱子高低 = 数值大小"),
     ("shape-stack.png", "栈", "竖向堆叠，栈顶在上"),
     ("shape-queue.png", "队列", "横向排队，队首先出"),
     ("shape-linked.png", "链表", "节点 + 箭头，命名指针"),
-    ("shape-tree.png", "树", "横坐标按中序排，天然有序"),
+    ("shape-tree.png", "树", "中序排列，天然有序"),
     ("shape-graph.png", "图", "力导向布局，刷新不变"),
 ]
-cell_w, cell_h = 3.62, 1.66
+cell_w, cell_h = 3.6, 1.62
 for index, (name, head, note) in enumerate(SHAPES):
     col, row = index % 3, index // 3
-    left = MARGIN + col * (cell_w + 0.38)
-    top = 1.95 + row * 2.42
+    left = MARGIN + col * (cell_w + 0.4)
+    top = 1.9 + row * 2.45
     picture(slide, ASSETS / name, left=left, top=top, width=cell_w, height=cell_h,
             framed=True)
-    text(slide, head, left=left, top=top + cell_h + 0.14, width=1.4, height=0.28,
-         size=12.5, color=INK, bold=True)
-    text(slide, note, left=left + 1.15, top=top + cell_h + 0.17, width=2.5, height=0.28,
-         size=10, color=INK3)
+    text(slide, head, left=left, top=top + cell_h + 0.16, width=1.2, height=0.3,
+         size=14, color=INK, bold=True)
+    text(slide, note, left=left + 1.05, top=top + cell_h + 0.19, width=2.55, height=0.3,
+         size=11, color=INK3)
 page_number(slide, 8, TOTAL)
 
 
@@ -464,15 +431,16 @@ abilities = [
 ]
 for index, (head, body) in enumerate(abilities):
     col, row = index % 2, index // 2
-    left = MARGIN + col * 5.9
-    top = 2.2 + row * 1.5
-    text(slide, head, left=left, top=top, width=5.2, height=0.3, size=14, color=INK, bold=True)
-    text(slide, body, left=left, top=top + 0.38, width=5.3, height=0.6,
-         size=11, color=INK3, line_spacing=1.5)
-    rule(slide, top=top + 1.12, left=left, width=5.2)
+    left = MARGIN + col * 5.95
+    top = 2.25 + row * 1.5
+    text(slide, head, left=left, top=top, width=5.2, height=0.32,
+         size=16, color=INK, bold=True)
+    text(slide, body, left=left, top=top + 0.4, width=5.3, height=0.6,
+         size=12.5, color=INK3, line_spacing=1.5)
+    rule(slide, top=top + 1.14, left=left, width=5.2)
 
 text(slide, "免登录 · 免安装 · 深浅主题 · 手机也能开",
-     left=MARGIN, top=6.7, width=CONTENT_W, height=0.3, size=11, color=INK3, font=MONO)
+     left=MARGIN, top=6.6, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
 page_number(slide, 9, TOTAL)
 
 
@@ -481,50 +449,78 @@ slide = new_slide()
 label(slide, "板块二")
 title(slide, "函数实验室：看见调用栈")
 
-picture(slide, ASSETS / "functions.png", left=MARGIN, top=2.0, width=6.6, height=4.3,
+picture(slide, ASSETS / "functions.png", left=MARGIN, top=1.95, width=6.5, height=4.35,
         framed=True)
 
-text(slide, "11 个实验 · 5 个主题", left=7.85, top=2.05, width=4.4, height=0.32,
-     size=13, color=ACCENT, bold=True)
+text(slide, "11 个实验 · 5 个主题", left=7.7, top=2.0, width=4.6, height=0.34,
+     size=14.5, color=ACCENT, bold=True)
 points = [
     ("递归最直观", "同一个函数在栈上叠四层，基线条件一到就开始逐层返回。"),
     ("变量就在帧里", "每个帧显示自己的局部变量，不用来回对照。"),
     ("演示代码不用改", "直接读真实的执行过程，不是预先编排的脚本。"),
 ]
 for index, (head, body) in enumerate(points):
-    top = 2.62 + index * 1.28
-    text(slide, head, left=7.85, top=top, width=4.3, height=0.3, size=12.5, color=INK, bold=True)
-    text(slide, body, left=7.85, top=top + 0.36, width=4.4, height=0.62,
-         size=10.5, color=INK3, line_spacing=1.5)
+    top = 2.6 + index * 1.3
+    text(slide, head, left=7.7, top=top, width=4.4, height=0.32,
+         size=14, color=INK, bold=True)
+    text(slide, body, left=7.7, top=top + 0.38, width=4.5, height=0.62,
+         size=11.5, color=INK3, line_spacing=1.5)
 
 text(slide, "函数调用 · 递归 · 变量作用域 · 对象引用 · 高阶函数",
-     left=7.85, top=6.5, width=4.5, height=0.3, size=10, color=INK3)
+     left=7.7, top=6.55, width=4.6, height=0.32, size=11, color=INK3)
 page_number(slide, 10, TOTAL)
 
 
-# ── 11 操作系统 ─────────────────────────────────────────
+# ── 11 进程管理 · 进程与线程 ────────────────────────────
 slide = new_slide()
 label(slide, "板块三")
-title(slide, "不只算法：调度与死锁", size=28)
+title(slide, "进程管理：先分清进程和线程", size=30)
 
-picture(slide, ASSETS / "scheduling.png", left=MARGIN, top=1.95, width=5.6, height=3.5,
+picture(slide, ASSETS / "pm-compare.png", left=MARGIN, top=1.95, width=11.6, height=3.95,
         framed=True)
-text(slide, "调度算法", left=MARGIN, top=5.55, width=4.0, height=0.3, size=13, color=INK, bold=True)
-text(slide, "同一组进程，四种排队方式并排对比。\nSJF 平均等待 2.0，FCFS 是 6.0。",
-     left=MARGIN, top=5.92, width=5.6, height=0.7, size=11, color=INK3, line_spacing=1.5)
 
-picture(slide, ASSETS / "deadlock.png", left=7.0, top=1.95, width=5.5, height=3.5,
-        framed=True)
-text(slide, "死锁", left=7.0, top=5.55, width=4.0, height=0.3, size=13, color=INK, bold=True)
-text(slide, "两个线程各持一把锁、各等对方那把。\n等待关系一成环，谁也无法推进。",
-     left=7.0, top=5.92, width=5.5, height=0.7, size=11, color=INK3, line_spacing=1.5)
+text(slide, "这个板块里，调度用进程，死锁用线程。不是前后不一致，"
+           "是两个问题各自最合适的模型——",
+     left=MARGIN, top=5.94, width=CONTENT_W, height=0.3, size=13, color=INK)
+
+cols = [
+    ("调度 = 进程", "教材原题（FCFS / SJF / 时间片轮转）排队的都是进程"),
+    ("死锁 = 线程", "锁天然存在于共享地址空间里，用线程讲最自然"),
+]
+for index, (head, body) in enumerate(cols):
+    top = 6.3 + index * 0.31
+    text(slide, head, left=MARGIN, top=top, width=1.7, height=0.28,
+         size=11.5, color=ACCENT, bold=True)
+    text(slide, body, left=MARGIN + 1.78, top=top + 0.01, width=8.6, height=0.28,
+         size=11, color=INK3)
 page_number(slide, 11, TOTAL)
 
 
-# ── 12 技术架构（一页）──────────────────────────────────
+# ── 12 进程管理 · 调度与死锁 ────────────────────────────
 slide = new_slide()
-label(slide, "怎么实现的")
-title(slide, "一页说完：它是怎么跑起来的")
+label(slide, "板块三")
+title(slide, "调度与死锁：两个可回放的实验", size=30)
+
+picture(slide, ASSETS / "scheduling.png", left=MARGIN, top=1.9, width=5.55, height=3.6,
+        framed=True)
+text(slide, "调度算法", left=MARGIN, top=5.62, width=4.2, height=0.32,
+     size=15, color=INK, bold=True)
+text(slide, "同一组进程，四种排队方式并排对比。\nSJF 平均等待 2.0，FCFS 是 6.0。",
+     left=MARGIN, top=6.02, width=5.6, height=0.72, size=12, color=INK3, line_spacing=1.5)
+
+picture(slide, ASSETS / "deadlock.png", left=6.95, top=1.9, width=5.55, height=3.6,
+        framed=True)
+text(slide, "死锁", left=6.95, top=5.62, width=4.2, height=0.32,
+     size=15, color=INK, bold=True)
+text(slide, "两个线程各持一把锁、各等对方那把。\n等待关系一成环，谁也无法推进。",
+     left=6.95, top=6.02, width=5.6, height=0.72, size=12, color=INK3, line_spacing=1.5)
+page_number(slide, 12, TOTAL)
+
+
+# ── 13 数据怎么流 ───────────────────────────────────────
+slide = new_slide()
+label(slide, "怎么实现的 ①")
+title(slide, "数据是怎么流过来的")
 
 steps = [
     ("Python 真实执行", "跑的就是那段算法"),
@@ -533,75 +529,238 @@ steps = [
 ]
 for index, (head, body) in enumerate(steps):
     left = MARGIN + index * 3.9
-    shape = slide.shapes.add_shape(
-        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(2.25), Inches(3.1), Inches(1.2)
-    )
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = SURFACE
-    shape.line.color.rgb = BORDER
-    shape.line.width = Pt(0.75)
-    shape.shadow.inherit = False
-    shape.adjustments[0] = 0.06
-    text(slide, head, left=left + 0.28, top=2.43, width=2.6, height=0.34,
-         size=13.5, color=INK, bold=True)
-    text(slide, body, left=left + 0.28, top=2.82, width=2.6, height=0.34,
-         size=10.5, color=INK3)
-
-for index in range(2):
-    text(slide, "→", left=MARGIN + 3.2 + index * 3.9, top=2.68, width=0.6, height=0.4,
-         size=19, color=INK3, font=MONO)
-
-rows = [
-    ("为什么能随便退回", "每一步都是完整快照，退回去不用重算。"),
-    ("为什么代码不会错行", "行号是执行时自动读的，不是写死的常量。"),
-    ("前端管什么", "只管画，不做任何算法推断。"),
-]
-for index, (head, body) in enumerate(rows):
-    top = 3.95 + index * 0.72
-    text(slide, head, left=MARGIN, top=top, width=3.3, height=0.3, size=12, color=ACCENT, bold=True)
-    text(slide, body, left=MARGIN + 3.5, top=top + 0.01, width=8.0, height=0.3,
+    card(slide, left=left, top=2.15, width=3.1, height=1.25)
+    text(slide, head, left=left + 0.28, top=2.34, width=2.6, height=0.36,
+         size=14.5, color=INK, bold=True)
+    text(slide, body, left=left + 0.28, top=2.75, width=2.6, height=0.36,
          size=11.5, color=INK3)
 
-rule(slide, top=6.3)
-text(slide, "1956 个后端测试  ·  200 个端到端测试  ·  139 项视觉审计",
-     left=MARGIN, top=6.48, width=CONTENT_W, height=0.3, size=11.5, color=INK, font=MONO)
-page_number(slide, 12, TOTAL)
+for index in range(2):
+    text(slide, "→", left=MARGIN + 3.2 + index * 3.9, top=2.6, width=0.6, height=0.4,
+         size=21, color=INK3, font=MONO)
+
+text(slide, "每一帧长这样", left=MARGIN, top=3.85, width=4.0, height=0.34,
+     size=13, color=INK3)
+fields = [
+    ("step", "第几步"),
+    ("event_type", "这一步是什么动作（比较 / 交换 / 调用 / 返回…）"),
+    ("code_line", "对应代码的哪一行"),
+    ("state", "当前完整状态（六种形态之一）"),
+    ("description", "给这一帧配的一句人话"),
+]
+for index, (name, desc) in enumerate(fields):
+    top = 4.32 + index * 0.44
+    text(slide, name, left=MARGIN, top=top, width=1.9, height=0.3,
+         size=12, color=ACCENT, font=MONO)
+    text(slide, desc, left=MARGIN + 2.0, top=top + 0.01, width=9.4, height=0.3,
+         size=12, color=INK3)
+page_number(slide, 13, TOTAL)
 
 
-# ── 13 收尾 ─────────────────────────────────────────────
+
+# ── 14 后端怎么记下每一步 ───────────────────────────────
+slide = new_slide()
+label(slide, "怎么实现的 ①")
+title(slide, "后端是怎么记下每一步的")
+
+# 左：一段真实的算法代码
+card(slide, left=MARGIN, top=1.85, width=6.0, height=3.05)
+text(slide, "bubble_sort", left=MARGIN + 0.32, top=1.98, width=3.0, height=0.28,
+     size=11, color=INK3, font=MONO)
+code_lines = [
+    ("def bubble_sort(items, trace):", INK),
+    ('    trace.init("开始排序", n=len(items))', ACCENT),
+    ("", INK),
+    ("    for i in range(len(items) - 1):", INK),
+    ("        for j in range(len(items) - 1 - i):", INK),
+    ("            trace.compare(items, j, j + 1)", ACCENT),
+    ("", INK),
+    ("            if items[j] > items[j + 1]:", INK),
+    ("                items[j], items[j + 1] = items[j + 1], items[j]", INK),
+    ("                trace.swap(items, j, j + 1)", ACCENT),
+]
+for index, (line, color) in enumerate(code_lines):
+    text(slide, line or " ", left=MARGIN + 0.32, top=2.28 + index * 0.235,
+         width=5.4, height=0.24, size=10.5, color=color, font=MONO)
+
+# 右：记录函数被调用时做三件事
+text(slide, "记录函数被调用时，做三件事", left=7.15, top=1.9, width=5.3, height=0.32,
+     size=14, color=INK, bold=True)
+triplet = [
+    ("①", "读行号", "从调用栈读出「现在是第几行」"),
+    ("②", "整份复制", "当前数组、变量、已排序范围，全部拷一份"),
+    ("③", "追加", "作为新的一帧放进 steps 数组"),
+]
+for index, (mark, head, body) in enumerate(triplet):
+    top = 2.35 + index * 0.85
+    text(slide, mark, left=7.15, top=top, width=0.4, height=0.32,
+         size=13, color=ACCENT, bold=True)
+    text(slide, head, left=7.6, top=top - 0.02, width=1.6, height=0.32,
+         size=13, color=INK, bold=True)
+    text(slide, body, left=9.3, top=top + 0.01, width=3.2, height=0.55,
+         size=11, color=INK3, line_spacing=1.45)
+
+text(slide, "跑完，一个 48 帧的数组就出来了。", left=7.15, top=4.72, width=5.3, height=0.3,
+     size=12, color=INK2)
+
+# 下：完整快照 vs 存变化
+rule(slide, top=5.1)
+text(slide, "这里有个关键选择：每一步存「完整状态」，不是存「变化」",
+     left=MARGIN, top=5.26, width=CONTENT_W, height=0.32, size=13, color=INK, bold=True)
+
+card(slide, left=MARGIN, top=5.7, width=5.6, height=1.0)
+text(slide, "存「变化」", left=MARGIN + 0.3, top=5.82, width=2.4, height=0.28,
+     size=12, color=INK2, bold=True)
+text(slide, "退到第 5 步：从第 1 步一路重放上来", left=MARGIN + 0.3, top=6.18,
+     width=5.0, height=0.3, size=11, color=INK3)
+
+card(slide, left=6.95, top=5.7, width=5.55, height=1.0, accent=ACCENT)
+text(slide, "存「完整快照」 ← 我们选这个", left=7.25, top=5.82, width=4.6, height=0.28,
+     size=12, color=ACCENT, bold=True)
+text(slide, "退到第 5 步：直接取第 5 帧，瞬间的", left=7.25, top=6.18,
+     width=4.9, height=0.3, size=11, color=INK3)
+page_number(slide, 14, TOTAL)
+
+
+# ── 15 怎么保证记下来的东西是对的 ──────────────────────
+slide = new_slide()
+label(slide, "怎么实现的 ②")
+title(slide, "怎么保证记下来的东西是对的")
+
+# 左：行号
+card(slide, left=MARGIN, top=1.85, width=7.0, height=4.55, accent=DANGER)
+text(slide, "行号", left=MARGIN + 0.4, top=2.0, width=2.0, height=0.34,
+     size=16, color=INK, bold=True)
+
+text(slide, "错误做法：在代码里写死「这步在第 7 行」", left=MARGIN + 0.4, top=2.45,
+     width=6.2, height=0.3, size=12, color=DANGER, bold=True)
+text(slide, "你在文件顶部加一行 import，原来的第 7 行就变成第 8 行，"
+           "但标记还是 7——页面不会报错，只是永远高亮错行。",
+     left=MARGIN + 0.4, top=2.8, width=6.2, height=0.6, size=11, color=INK3,
+     line_spacing=1.45)
+
+rule(slide, top=3.48, left=MARGIN + 0.4, width=6.2)
+
+text(slide, "正确做法：不写死，执行时读", left=MARGIN + 0.4, top=3.6,
+     width=6.2, height=0.3, size=12, color=SUCCESS, bold=True)
+fixes = [
+    "记录函数被调用时，直接读调用者的行号（sys._getframe）",
+    "源码用 inspect.getsourcelines 取，就是正在跑的那段",
+    "装饰器会让起始行偏移，用 ast 找真正的 def 行",
+    "测试断言：每步的行号必须是记录函数那一行，且每行都要被执行到",
+    "前端越界就不高亮，绝不按事件类型猜",
+]
+for index, item in enumerate(fixes):
+    top = 3.98 + index * 0.44
+    text(slide, f"·  {item}", left=MARGIN + 0.4, top=top, width=6.2, height=0.3,
+         size=10.5, color=INK2)
+
+# 右：状态
+card(slide, left=8.2, top=1.85, width=4.3, height=4.55)
+text(slide, "状态", left=8.55, top=2.0, width=2.0, height=0.34,
+     size=16, color=INK, bold=True)
+
+text(slide, "错误做法：存引用", left=8.55, top=2.45, width=3.7, height=0.28,
+     size=12, color=DANGER, bold=True)
+text(slide, "把当前数组的引用放进帧里。后面继续交换时改的是同一个数组，"
+           "历史帧被一起改掉。",
+     left=8.55, top=2.78, width=3.7, height=0.62, size=10.5, color=INK3, line_spacing=1.4)
+
+rule(slide, top=3.5, left=8.55, width=3.6)
+
+text(slide, "正确做法：每次新建", left=8.55, top=3.62, width=3.7, height=0.28,
+     size=12, color=SUCCESS, bold=True)
+text(slide, "每一帧都是新对象，互不影响。",
+     left=8.55, top=3.95, width=3.7, height=0.3, size=10.5, color=INK3)
+
+text(slide, "测试守这一条：所有帧的对象 id 必须互不相同。",
+     left=8.55, top=4.45, width=3.7, height=0.62, size=10.5, color=INK2, line_spacing=1.4)
+
+text(slide, "第 4 条真抓到过问题：加拓扑排序时，有一行代码写了但从没被执行，测试直接报红。",
+     left=MARGIN, top=6.56, width=CONTENT_W, height=0.3, size=11.5, color=SUCCESS)
+page_number(slide, 15, TOTAL)
+
+
+# ── 16 技术栈 ───────────────────────────────────────────
+slide = new_slide()
+label(slide, "怎么实现的 ③")
+title(slide, "前后端各用了什么")
+
+groups = [
+    ("后端 · Python", ACCENT, [
+        ("Python 3.13", "类型标注 + dataclass，让非法状态写不出来"),
+        ("FastAPI", "接口自带文档，参数校验内置"),
+        ("Pydantic v2", "判别联合描述六种状态"),
+        ("uvicorn", "ASGI 服务器，一条命令启动"),
+    ]),
+    ("前端 · React", SUCCESS, [
+        ("React 19 + TS", "类型对不上就编译不过"),
+        ("Vite", "构建 0.5 秒，开发热更新"),
+        ("Tailwind v4", "设计 token 直接写进 CSS 变量"),
+        ("react-router", "深链接：/algorithms/quick-sort?step=12"),
+    ]),
+]
+for index, (head, color, items) in enumerate(groups):
+    left = MARGIN + index * 6.0
+    card(slide, left=left, top=1.95, width=5.65, height=3.35, accent=color)
+    text(slide, head, left=left + 0.4, top=2.12, width=4.8, height=0.34,
+         size=15, color=color, bold=True)
+    for row, (name, why) in enumerate(items):
+        top = 2.62 + row * 0.64
+        text(slide, name, left=left + 0.4, top=top, width=1.9, height=0.3,
+         size=11.5, color=INK, font=MONO, bold=True)
+        text(slide, why, left=left + 2.35, top=top + 0.01, width=3.1, height=0.3,
+         size=10.5, color=INK3)
+
+text(slide, "工程与部署", left=MARGIN, top=5.68, width=4.0, height=0.32,
+     size=13, color=INK3)
+tools = [
+    ("Playwright", "200 个端到端 + 139 项视觉审计"),
+    ("oxlint", "0 warning"),
+    ("Docker + Render", "一条命令部署到公网"),
+]
+for index, (name, why) in enumerate(tools):
+    left = MARGIN + index * 3.95
+    text(slide, name, left=left, top=6.1, width=2.4, height=0.3,
+         size=12, color=ACCENT, font=MONO, bold=True)
+    text(slide, why, left=left, top=6.42, width=3.4, height=0.3,
+         size=10.5, color=INK3)
+page_number(slide, 16, TOTAL)
+
+# ── 17 收尾 ─────────────────────────────────────────────
 slide = new_slide()
 label(slide, "总结")
 title(slide, "做到了什么，还差什么")
 
-text(slide, "已经能用", left=MARGIN, top=2.1, width=5.2, height=0.3,
-     size=13, color=SUCCESS, bold=True)
+text(slide, "已经能用", left=MARGIN, top=2.1, width=5.2, height=0.34,
+     size=15, color=SUCCESS, bold=True)
 for index, item in enumerate([
     "25 个算法，六种可视化形态",
     "11 个函数实验，5 个主题",
-    "调度对比 + 死锁演示",
+    "进程管理：概念 + 调度 + 死锁",
     "单步 / 回退 / 跳转 / 筛选 / 分享",
 ]):
-    text(slide, f"— {item}", left=MARGIN, top=2.52 + index * 0.46, width=5.2, height=0.3,
-         size=11.5, color=INK2)
+    text(slide, f"— {item}", left=MARGIN, top=2.55 + index * 0.48, width=5.2, height=0.32,
+         size=13, color=INK2)
 
-text(slide, "还差什么", left=7.0, top=2.1, width=5.2, height=0.3,
-     size=13, color=DANGER, bold=True)
+text(slide, "还差什么", left=7.0, top=2.1, width=5.2, height=0.34,
+     size=15, color=DANGER, bold=True)
 for index, item in enumerate([
+    "代码只能看，不能改 —— 最遗憾的一条",
     "用户写自己的算法（需要沙箱）",
     "面向对象方法的帧展示",
-    "线程并发与进程通信",
-    "动态规划（需要矩阵形态）",
+    "线程并发、动态规划",
 ]):
-    text(slide, f"— {item}", left=7.0, top=2.52 + index * 0.46, width=5.4, height=0.3,
-         size=11.5, color=INK2)
+    text(slide, f"— {item}", left=7.0, top=2.55 + index * 0.48, width=5.4, height=0.32,
+         size=13, color=INK2)
 
-rule(slide, top=5.0, color=ACCENT)
+rule(slide, top=4.95, color=ACCENT)
 text(slide, "它不是一个「演示动画」的集合，\n而是一把能停在任意一步、并解释给你听的放大镜。",
-     left=MARGIN, top=5.2, width=CONTENT_W, height=0.9, size=17, color=INK, bold=True,
+     left=MARGIN, top=5.15, width=CONTENT_W, height=0.95, size=19, color=INK, bold=True,
      line_spacing=1.6)
-text(slide, "开源地址  github.com/jiayin0123/algolens     在线体验  algolens-8xzl.onrender.com",
-     left=MARGIN, top=6.35, width=CONTENT_W, height=0.3, size=10.5, color=INK3, font=MONO)
-page_number(slide, 13, TOTAL)
+text(slide, "github.com/jiayin0123/algolens          algolens-8xzl.onrender.com",
+     left=MARGIN, top=6.45, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
+page_number(slide, 17, TOTAL)
 
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
