@@ -38,6 +38,7 @@ const PAGES = [
   { path: '/scheduling/rr', name: '时间片轮转' },
   { path: '/deadlock/classic', name: '死锁' },
   { path: '/deadlock/ordered', name: '统一加锁' },
+  { path: '/playground', name: '自定义代码' },
 ]
 
 const WIDTHS = [

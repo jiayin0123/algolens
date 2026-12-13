@@ -1,4 +1,4 @@
-﻿# AlgoLens
+# AlgoLens
 
 交互式算法学习与可视化平台。**代码、状态、动画、讲解由同一份数据驱动**——不是四套东西各跑各的。
 
@@ -99,6 +99,23 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 
 两套记录器，共用一个播放器。
 
+### 自定义代码区（写自己的 Python）
+
+`/playground`：用户写任意 Python，运行后逐帧回放——代码高亮、数据图、输出三者停在同一行。
+**没有解说词**：算法页的讲解是作者手写的，用户代码没人替它写，所以这里靠图自己说话。
+
+```
+data = [5, 2, 9, 1]
+bubble(data)        → 舞台自动切到柱状图，交换的两根柱子当场变色
+```
+
+- **列表 → 柱状图、二维表 → 矩阵、邻接表 → 图、`left/right` 对象 → 树**，由后端推断，前端只按 `kind` 渲染
+- 想固定画某个变量，或手动标一个位置：`show(x)` / `mark(i, kind="compare")`
+- 执行在**子进程**里：步数 + 墙钟双预算、POSIX 内存上限、导入白名单、`print` 收进输出面板
+- 死循环会在几百步后停住并提示，不会拖垮页面
+
+细节与安全边界见 [docs/PLAYGROUND.md](docs/PLAYGROUND.md)。
+
 ---
 
 ## 核心设计
@@ -183,16 +200,16 @@ switch (step.state.kind) {
 ## 测试
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m pytest   # 1956 项
-cd frontend; node scripts/e2e.mjs                   # 200 项端到端
-             node scripts/audit.mjs                 # 139 项视觉审计
+cd backend;  .\.venv\Scripts\python.exe -m pytest   # 1995 项
+cd frontend; node scripts/e2e.mjs                   # 209 项端到端
+             node scripts/audit.mjs                 # 143 项视觉审计
 ```
 
 | 套件 | 覆盖 |
 |---|---|
-| **pytest 1956** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管 |
-| **e2e 200** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题 |
-| **audit 139** | 15 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构 |
+| **pytest 1995** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断 |
+| **e2e 209** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐 |
+| **audit 143** | 27 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构 |
 
 ---
 
@@ -200,15 +217,16 @@ cd frontend; node scripts/e2e.mjs                   # 200 项端到端
 
 ```
 frontend/src/
-  features/{algorithms,code,player,steps,theme,search,visualization}
+  features/{algorithms,code,player,steps,theme,search,visualization,functions,playground}
   components/{ui,layout}
   pages/
 backend/app/
   algorithms/{sorting,searching}   ← 真实实现 + 步骤记录
+  playground/                      ← 用户代码：子进程执行 + 值→图推断
   schemas/step.py                  ← 前后端唯一契约
   services/executor.py
   api/routes/
-docs/                              ← PRD / 架构 / 设计系统 / 路线图 / 部署
+docs/                              ← PRD / 架构 / 设计系统 / 路线图 / 部署 / 自定义代码区
 ```
 
 **约束**：`features/` 之间不直接 import，只通过 `types/` 与 `services/`。
@@ -218,7 +236,8 @@ docs/                              ← PRD / 架构 / 设计系统 / 路线图 /
 ## 文档
 
 - [PRD](docs/PRD.md) — 定位、用户、信息架构、功能分级
-- [ARCHITECTURE](docs/ARCHITECTURE.md) — 9 条 ADR、Step 协议、行号五层防御
+- [ARCHITECTURE](docs/ARCHITECTURE.md) — 10 条 ADR、Step 协议、行号五层防御
+- [PLAYGROUND](docs/PLAYGROUND.md) — 自定义代码区：执行模型、值→图推断、安全边界
 - [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) — 双主题 token、字阶、组件规范、反模式
 - [ROADMAP](docs/ROADMAP.md) — 阶段门禁与进度
 - [DEPLOY](docs/DEPLOY.md) — 单进程 / 前后端分离 / 容器
@@ -236,7 +255,7 @@ docs/                              ← PRD / 架构 / 设计系统 / 路线图 /
 
 筛选只改变"看哪些帧"，不改变帧本身——每一帧仍是完整快照，代码行与状态依然一一对应。
 
-## 两个已知取舍
+## 三个已知取舍
 
 **1. 代码面板展示了 `trace.*` 调用。**
 因为高亮必须指向真正执行的那一行。去掉它需要 AST 改写（注入追踪调用 + 维护行号映射），是独立的一块工作。
@@ -244,3 +263,8 @@ docs/                              ← PRD / 架构 / 设计系统 / 路线图 /
 
 **2. 复杂度图纵轴取对数。**
 否则 `O(n²)` 会把其它四条压扁到底边。图上有标注说明。
+
+**3. 自定义代码区不是真沙箱。**
+子进程 + 超时 + 内存上限 + 导入白名单挡住了死循环、内存炸弹和顺手 `import os`，
+但挡不住铁了心要逃的人（反射拿 `os` 这类）。公开部署靠并发 2 + 每 IP 每分钟 20 次兜底；
+真要做到"什么代码都敢跑"，得换成每次执行一个一次性容器。

@@ -10,6 +10,7 @@ import { FunctionDetailPage } from './pages/FunctionDetailPage'
 import { FunctionsPage } from './pages/FunctionsPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PlaygroundPage } from './pages/PlaygroundPage'
 import { ScheduleDetailPage } from './pages/ScheduleDetailPage'
 import { SchedulingPage } from './pages/SchedulingPage'
 
@@ -87,6 +88,7 @@ function Shell() {
             <Route path="/scheduling/:algo" element={<ScheduleDetailPage />} />
             <Route path="/deadlock" element={<DeadlockPage />} />
             <Route path="/deadlock/:slug" element={<DeadlockPage />} />
+            <Route path="/playground" element={<PlaygroundPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>

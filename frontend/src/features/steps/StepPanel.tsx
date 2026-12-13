@@ -22,6 +22,7 @@ const EVENT_DOT: Record<Step['event_type'], string> = {
   peek: 'bg-viz-pivot',
   visit: 'bg-viz-sorted',
   relax: 'bg-viz-compare',
+  line: 'bg-ink-3',
   done: 'bg-viz-sorted',
 }
 

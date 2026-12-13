@@ -18,6 +18,8 @@ export type EventType =
   | 'peek'
   | 'visit'
   | 'relax'
+  /** 只表示"执行到了这一行"，没有更强的语义（自定义代码区用） */
+  | 'line'
   | 'done'
 
 export type HighlightKind =
@@ -84,7 +86,24 @@ export interface TreeState {
   array: Cell[] | null
 }
 
-export type State = ArrayState | StackState | QueueState | LinkedListState | TreeState | GraphState
+export interface MatrixState {
+  kind: 'matrix'
+  rows: Cell[][]
+  /** 行/列表头；null 表示没有表头 */
+  row_labels?: (string | null)[] | null
+  col_labels?: (string | null)[] | null
+  /** 超出展示上限（后端截断时置位） */
+  truncated: boolean
+}
+
+export type State =
+  | ArrayState
+  | StackState
+  | QueueState
+  | LinkedListState
+  | TreeState
+  | GraphState
+  | MatrixState
 
 export interface GraphNode {
   id: string
@@ -164,6 +183,7 @@ export const EVENT_LABEL: Record<EventType, string> = {
   peek: '查看',
   visit: '访问',
   relax: '松弛',
+  line: '执行',
   done: '完成',
 }
 

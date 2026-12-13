@@ -2,9 +2,18 @@ import type { Step } from '../../types/step'
 import { ArrayStage } from './ArrayStage'
 import { GraphStage } from './GraphStage'
 import { LinkedListStage } from './LinkedListStage'
+import { MatrixStage } from './MatrixStage'
 import { QueueStage } from './QueueStage'
 import { StackStage } from './StackStage'
 import { TreeStage } from './TreeStage'
+
+interface VisualizerProps {
+  step: Step
+  kinds?: string[]
+  /** 覆盖树阶段的标题：自定义代码区画的是"用户的对象"，不是 BST 或堆 */
+  treeTitle?: string
+  treeHint?: string
+}
 
 /**
  * 可视化登记表：按 state.kind 分发到对应渲染器。
@@ -12,7 +21,7 @@ import { TreeStage } from './TreeStage'
  * 这是"可视化层与算法解耦"的落点——新增一种数据结构形态时，
  * 只需要在这里注册一个渲染器，页面本身不用改。
  */
-export function Visualizer({ step, kinds }: { step: Step; kinds?: string[] }) {
+export function Visualizer({ step, kinds, treeTitle, treeHint }: VisualizerProps) {
   switch (step.state.kind) {
     case 'array':
       return <ArrayStage step={step} kinds={kinds} />
@@ -23,9 +32,11 @@ export function Visualizer({ step, kinds }: { step: Step; kinds?: string[] }) {
     case 'linked-list':
       return <LinkedListStage step={step} kinds={kinds} />
     case 'tree':
-      return <TreeStage step={step} kinds={kinds} />
+      return <TreeStage step={step} kinds={kinds} title={treeTitle} hint={treeHint} />
     case 'graph':
       return <GraphStage step={step} kinds={kinds} />
+    case 'matrix':
+      return <MatrixStage step={step} />
     default: {
       // 后端先发了前端还不认识的形态时，降级展示而不是白屏
       const unknown = step.state as { kind?: string }

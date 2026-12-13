@@ -97,6 +97,53 @@ function FrameCard({
 }
 
 /**
+ * 一堆栈帧的卡片列表。栈顶渲染在最上面（和 IDE 调试器的习惯一致）。
+ *
+ * 抽出来是因为自定义代码区在没有可画的数据结构时，
+ * 也要退回这个视图——两边共用同一套帧的视觉语言，不要各写一份。
+ */
+export function FrameStack({
+  frames,
+  event,
+  changed,
+  emptyText = '调用栈已清空 · 脚本执行完毕',
+}: {
+  frames: Frame[]
+  event: FunctionStep['event']
+  changed: string[]
+  emptyText?: string
+}) {
+  const ordered = [...frames].reverse()
+
+  if (ordered.length === 0) {
+    return (
+      <div className="flex h-[220px] items-center justify-center rounded-sm border border-dashed border-line font-mono text-[11px] text-ink-3">
+        {emptyText}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      {ordered.map((frame, index) => {
+        const isTop = index === 0
+        const isReturning = frame.status === 'returned' && event === 'return'
+        return (
+          <FrameCard
+            key={frame.id}
+            frame={frame}
+            isTop={isTop}
+            changed={changed}
+            isNew={event === 'call' && isTop}
+            isReturning={isReturning}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+/**
  * 调用栈主视觉。
  *
  * 栈顶渲染在最上面（和 IDE 调试器的习惯一致），越往下越"老"。
@@ -105,8 +152,6 @@ function FrameCard({
  */
 export function CallStackStage({ step }: { step: FunctionStep }) {
   const frames = step.state.frames
-  // 栈底在前、栈顶在末尾 → 反过来渲染，顶部就是栈顶
-  const ordered = [...frames].reverse()
 
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-panel">
@@ -123,28 +168,7 @@ export function CallStackStage({ step }: { step: FunctionStep }) {
       </div>
 
       <div className="min-h-[320px] px-4 py-3.5">
-        {ordered.length === 0 ? (
-          <div className="flex h-[280px] items-center justify-center rounded-sm border border-dashed border-line font-mono text-[11px] text-ink-3">
-            调用栈已清空 · 脚本执行完毕
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {ordered.map((frame, index) => {
-              const isTop = index === 0
-              const isReturning = frame.status === 'returned' && step.event === 'return'
-              return (
-                <FrameCard
-                  key={frame.id}
-                  frame={frame}
-                  isTop={isTop}
-                  changed={step.changed}
-                  isNew={step.event === 'call' && isTop}
-                  isReturning={isReturning}
-                />
-              )
-            })}
-          </div>
-        )}
+        <FrameStack frames={frames} event={step.event} changed={step.changed} />
       </div>
 
       {/* 图例：三种变量状态 */}

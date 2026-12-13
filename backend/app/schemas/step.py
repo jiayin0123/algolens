@@ -32,6 +32,8 @@ class EventType(str, Enum):
     # 图论
     VISIT = "visit"
     RELAX = "relax"
+    # 通用：只表示"执行到了这一行"，没有更强的语义（自定义代码区用）
+    LINE = "line"
     DONE = "done"
 
 
@@ -143,9 +145,30 @@ class GraphState(BaseModel):
     tree: list[str] = Field(default_factory=list)
 
 
+class MatrixState(BaseModel):
+    """二维表格。
+
+    自定义代码区里最常见的两种东西都落在这里：DP 的 dp[i][j]、
+    以及 dict[str, 数值] 这种"计数表"。行列表头是可选的。
+    """
+
+    kind: Literal["matrix"] = "matrix"
+    rows: list[list[Cell]]
+    row_labels: list[str | None] | None = None
+    col_labels: list[str | None] | None = None
+    """超出展示上限时前端显示"还有 N 行/列"的提示"""
+    truncated: bool = False
+
+
 # 判别联合：新增形态时在这里加成员，前端按 kind 分发渲染器
 State: TypeAlias = Annotated[
-    ArrayState | StackState | QueueState | LinkedListState | TreeState | GraphState,
+    ArrayState
+    | StackState
+    | QueueState
+    | LinkedListState
+    | TreeState
+    | GraphState
+    | MatrixState,
     Field(discriminator="kind"),
 ]
 

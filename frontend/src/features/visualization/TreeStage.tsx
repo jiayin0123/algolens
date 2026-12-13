@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../lib/cn'
 import type { Cell, Step, TreeState } from '../../types/step'
 import { layoutTree, TREE_NODE_R } from './treeLayout'
@@ -11,9 +11,21 @@ const LEGEND = [
   { kind: 'sorted', label: '到位', tone: 'bg-viz-sorted' },
 ]
 
-export function TreeStage({ step, kinds }: { step: Step; kinds?: string[] }) {
+export function TreeStage({
+  step,
+  kinds,
+  title,
+  hint,
+}: {
+  step: Step
+  kinds?: string[]
+  title?: string
+  hint?: string
+}) {
   const state = step.state as TreeState
   const { nodes, root, layout, array } = state
+  const heading = title ?? (layout === 'level' ? '堆（大顶堆）' : '二叉搜索树')
+  const subtitle = hint ?? (layout === 'level' ? '完全二叉树 · 按层' : '左小右大 · 中序布局')
 
   const geometry = useMemo(() => layoutTree(nodes, root, layout), [nodes, root, layout])
 
@@ -57,12 +69,12 @@ export function TreeStage({ step, kinds }: { step: Step; kinds?: string[] }) {
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="text-body-sm font-medium text-ink">
-            {layout === 'level' ? '堆（大顶堆）' : '二叉搜索树'}
+            {heading}
           </span>
           <span className="tabular font-mono text-data text-ink-3">{nodes.length} 个节点</span>
         </div>
         <span className="rounded-full bg-canvas-subtle px-2 py-0.5 font-mono text-[11px] text-ink-2">
-          {layout === 'level' ? '完全二叉树 · 按层' : '左小右大 · 中序布局'}
+          {subtitle}
         </span>
       </div>
 

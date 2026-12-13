@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Copy, Play } from 'lucide-react'
+import { CodeEditor } from '../features/playground/CodeEditor'
+import { PlaygroundStage } from '../features/playground/PlaygroundStage'
+import { PRESETS } from '../features/playground/presets'
+import { usePlayground } from '../features/playground/usePlayground'
+import { PlaybackBar } from '../features/player/PlaybackBar'
+import { usePlayer } from '../features/player/usePlayer'
+import { cn } from '../lib/cn'
+import {
+  DEFAULT_CODE,
+  type PlaygroundError,
+  type PlaygroundResponse,
+  type PlaygroundStep,
+} from '../types/playground'
+
+export function PlaygroundPage() {
+  const [code, setCode] = useState(DEFAULT_CODE)
+  const { data, error: transportError, loading, run } = usePlayground()
+
+  const steps = useMemo(() => data?.steps ?? [], [data])
+  const player = usePlayer(steps.length, data)
+  const cursor = Math.min(player.cursor, Math.max(steps.length - 1, 0))
+  const step = steps[cursor]
+
+  const handleRun = useCallback(() => {
+    void run(code)
+  }, [run, code])
+
+  // 进页面先跑一遍默认代码：不然首屏是一块空白舞台，
+  // 用户会以为"这页没做好"而不是"还没点运行"
+  const booted = useRef(false)
+  useEffect(() => {
+    if (booted.current) return
+    booted.current = true
+    void run(DEFAULT_CODE)
+  }, [run])
+
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  // 跑完之后把游标挪到"第一帧有东西看"的位置：
+  // 第 0 帧通常还停在 def 或 import 上，图和变量都还是空的，
+  // 直接停在那一帧会让人以为程序没跑。
+  const focused = useRef<PlaygroundResponse | null>(null)
+  useEffect(() => {
+    if (!data || focused.current === data || data.steps.length < 2) return
+    focused.current = data
+    const steps = data.steps
+
+    if (steps[0].viz || steps[0].output.length > 0) return
+
+    const firstViz = steps.findIndex((item) => item.viz)
+    if (firstViz > 0) {
+      player.jump(firstViz)
+      return
+    }
+    const firstOutput = steps.findIndex((item) => item.output.length > 0)
+    if (firstOutput > 0) player.jump(firstOutput)
+    // 全是无图无输出的帧（比如只有一句 print）：停在最后一帧，让输出可见
+    else player.last()
+  }, [data, player])
+
+  const applyPreset = (next: string) => {
+    setCode(next)
+    void run(next)
+  }
+
+  // 键盘只接管"播放控制"，输入框里的按键一律放过
+  const { toggle, next, prev, first, last } = player
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('textarea, input, select, button, a, [contenteditable="true"]')) return
+
+      switch (event.key) {
+        case ' ':
+          event.preventDefault()
+          toggle()
+          break
+        case 'ArrowRight':
+          event.preventDefault()
+          next()
+          break
+        case 'ArrowLeft':
+          event.preventDefault()
+          prev()
+          break
+        case 'Home':
+          event.preventDefault()
+          first()
+          break
+        case 'End':
+          event.preventDefault()
+          last()
+          break
+        default:
+          break
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [toggle, next, prev, first, last])
+
+  const error = data?.error ?? null
+  const lineText =
+    step && data ? (data.code_lines[step.code_line - 1] ?? '').trimStart() : ''
+
+  return (
+    <main className="container-page pb-24">
+      <nav aria-label="面包屑" className="flex items-center gap-2 pt-6 text-body-sm text-ink-3">
+        <span>工具</span>
+        <span aria-hidden>/</span>
+        <span className="text-ink-2">自定义代码区</span>
+      </nav>
+
+      <header className="mt-4 max-w-[54em]">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">
+            自定义代码区
+          </h1>
+          <span className="font-mono text-data text-ink-3">Playground</span>
+        </div>
+        <p className="mt-3 max-w-[44em] text-body text-ink-2">
+          写你自己的 Python，运行后按帧回放：代码高亮、数据图、输出三者始终停在同一行。
+          没有事先写好的解说词——每一步发生什么，由你在图上直接看见。
+        </p>
+        <p className="mt-2 max-w-[44em] text-[12px] leading-relaxed text-ink-3">
+          列表会画成柱状图，二维表画成矩阵，字典的邻接表画成图，带 left/right 的对象画成树。
+          想固定画某个变量，或者手动标一个位置，用 <code className="font-mono">show(x)</code> 和{' '}
+          <code className="font-mono">mark(i, kind=&quot;compare&quot;)</code>。
+        </p>
+      </header>
+
+      <div
+        data-work-area
+        className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_460px] xl:grid-cols-[minmax(0,1fr)_520px]"
+      >
+        {/* 左：舞台 + 播放 + 变量 + 输出 */}
+        <div className="min-w-0 space-y-3">
+          {step ? (
+            <>
+              <PlaygroundStage step={step} />
+
+              <div
+                data-current-line
+                className="flex items-center gap-3 rounded-md border border-line bg-surface px-3.5 py-2"
+              >
+                <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                  第 {step.code_line} 行
+                </span>
+                <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-2">
+                  {lineText || '（空行）'}
+                </code>
+                {step.viz_name && (
+                  <span className="shrink-0 rounded-full bg-canvas-subtle px-2 py-0.5 font-mono text-[10px] text-ink-3">
+                    正在看 {step.viz_name}
+                  </span>
+                )}
+              </div>
+
+              <PlaybackBar
+                cursor={cursor}
+                total={player.total}
+                playing={player.playing}
+                speed={player.speed}
+                duration={player.duration}
+                onToggle={player.toggle}
+                onPrev={player.prev}
+                onNext={player.next}
+                onReset={player.first}
+                onJump={player.jump}
+                onSpeed={player.setSpeed}
+              />
+
+              {data?.truncated && (
+                <p className="rounded-sm bg-warning-subtle px-3 py-2 text-[11px] text-warning-ink">
+                  步数用尽，只保留了前 {data.total_steps} 步。改小输入规模或提高步数上限就能看到全部。
+                </p>
+              )}
+
+              <VariableChips step={step} />
+
+              <OutputConsole lines={step.output} />
+            </>
+          ) : (
+            <EmptyStage loading={loading} transportError={transportError} error={error} onRetry={handleRun} />
+          )}
+        </div>
+
+        {/* 右：编辑器 */}
+        <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[84px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRun}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-sm bg-ink px-3.5 py-1.5 text-[12.5px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60"
+            >
+              <Play size={12} fill="currentColor" aria-hidden />
+              {loading ? '运行中…' : '运行'}
+            </button>
+
+            <button
+              type="button"
+              onClick={copy}
+              className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1.5 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            >
+              {copied ? <Check size={12} className="text-success" aria-hidden /> : <Copy size={12} aria-hidden />}
+              {copied ? '已复制' : '复制代码'}
+            </button>
+
+            {data && (
+              <span className="tabular font-mono text-[11px] text-ink-3">
+                {data.total_steps} 步 · {Math.round(data.duration_ms)} ms
+              </span>
+            )}
+          </div>
+
+          <CodeEditor
+            value={code}
+            onChange={setCode}
+            activeLine={step?.code_line ?? 0}
+            errorLine={error?.line ?? null}
+            disabled={loading}
+            onRun={handleRun}
+            className="min-h-[320px] max-h-[540px]"
+          />
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] tracking-wide text-ink-3">示例</span>
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.code)}
+                className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[11px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {error && <ErrorBanner error={error} />}
+          {transportError && !error && (
+            <p className="rounded-md border border-danger/30 bg-danger-subtle px-3.5 py-2.5 text-[12px] text-danger-ink">
+              {transportError}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <section className="mt-16 max-w-[900px] border-t border-line pt-10">
+        <p className="text-label uppercase text-ink-3">约定</p>
+        <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-ink-2">
+          <li>
+            能 import 的只有 math、random、collections、heapq、bisect 这类标准库；
+            os、sys、socket、subprocess 会被拦下。
+          </li>
+          <li>单次执行有步数和时间上限，死循环会在几百步后停住并提示，不会拖垮页面。</li>
+          <li>
+            每一步都是完整快照，所以回退是即时的——和算法页、函数实验室用的是同一个播放器。
+          </li>
+        </ul>
+      </section>
+    </main>
+  )
+}
+
+function VariableChips({ step }: { step: PlaygroundStep }) {
+  const top = step.frames[step.frames.length - 1]
+  const entries = Object.entries({ ...step.globals, ...(top?.locals ?? {}) }).slice(0, 10)
+  if (entries.length === 0) return null
+
+  return (
+    <div data-variable-chips className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2">
+      <span className="font-mono text-[10px] tracking-wide text-ink-3">变量</span>
+      {entries.map(([name, value]) => (
+        <span
+          key={name}
+          className={cn(
+            'inline-flex max-w-[240px] items-baseline gap-1 rounded-[3px] px-1.5 py-0.5 font-mono text-[11px]',
+            step.changed.includes(name) ? 'value-flash bg-accent-subtle text-ink' : 'text-ink-3',
+          )}
+        >
+          <span className="text-ink-3">{name}</span>
+          <span className="truncate text-ink">= {value}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function OutputConsole({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null
+  return (
+    <div data-output className="overflow-hidden rounded-md border border-line bg-surface">
+      <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
+        <span className="font-mono text-[10px] tracking-wide text-ink-3">输出</span>
+        <span className="font-mono text-[10px] text-ink-3">{lines.length} 行</span>
+      </div>
+      <pre className="max-h-40 overflow-auto px-3.5 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-ink-2">
+        {lines.join('\n')}
+      </pre>
+    </div>
+  )
+}
+
+function ErrorBanner({ error }: { error: PlaygroundError }) {
+  return (
+    <div
+      data-playground-error
+      className="rounded-md border border-danger/30 bg-danger-subtle px-3.5 py-2.5"
+    >
+      <p className="font-mono text-[12px] text-danger-ink">
+        {error.line ? `第 ${error.line} 行 · ` : ''}
+        {error.type}
+      </p>
+      <p className="mt-1 text-[12px] leading-relaxed text-ink-2">{error.message}</p>
+      {error.detail && (
+        <code className="mt-1.5 block truncate rounded-[3px] bg-surface/60 px-2 py-1 font-mono text-[11px] text-ink-3">
+          {error.detail}
+        </code>
+      )}
+    </div>
+  )
+}
+
+function EmptyStage({
+  loading,
+  transportError,
+  error,
+  onRetry,
+}: {
+  loading: boolean
+  transportError: string | null
+  error: PlaygroundError | null
+  onRetry: () => void
+}) {
+  return (
+    <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-lg border border-line bg-surface px-6 text-center">
+      {error ? (
+        <>
+          <p className="font-mono text-[12px] text-danger-ink">
+            {error.type}
+            {error.line ? ` · 第 ${error.line} 行` : ''}
+          </p>
+          <p className="max-w-[30em] text-[12px] leading-relaxed text-ink-2">{error.message}</p>
+        </>
+      ) : transportError ? (
+        <>
+          <p className="text-body-sm text-ink">{transportError}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-1 rounded-sm bg-ink px-3.5 py-1.5 text-[12px] font-medium text-canvas"
+          >
+            重试
+          </button>
+        </>
+      ) : (
+        <p className="text-body-sm text-ink-3">
+          {loading ? '正在执行你的代码…' : '点右边「运行」开始'}
+        </p>
+      )}
+    </div>
+  )
+}

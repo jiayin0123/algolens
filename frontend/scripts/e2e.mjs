@@ -601,8 +601,10 @@ const navLabels = await page.evaluate(() =>
   [...document.querySelectorAll('header nav a')].map((a) => a.textContent.trim()),
 )
 check(
-  '导航只有三个入口（死锁不占顶级）',
-  navLabels.length === 3 && !navLabels.includes('死锁'),
+  '导航是四个入口（死锁不占顶级）',
+  navLabels.length === 4 &&
+    navLabels.join('/') === '算法库/函数实验室/进程管理/自定义代码' &&
+    !navLabels.includes('死锁'),
   navLabels.join(' / '),
 )
 check(
@@ -939,6 +941,80 @@ await page.goto(`${BASE}/algorithms/bubble-sort`, { waitUntil: 'networkidle' })
 await page.getByRole('button', { name: /亮色主题/ }).click()
 const theme = await page.evaluate(() => document.documentElement.dataset.theme)
 check('主题切换', theme === 'dark', theme)
+
+// ── 自定义代码区 ──────────────────────────────────────────
+await page.goto(`${BASE}/playground`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1600)
+
+const pgOutput = () => page.locator('[data-output] pre').textContent().catch(() => '')
+check(
+  '自定义代码区：默认代码自动执行并显示输出',
+  (await pgOutput()).includes('hello AlgoLens'),
+  (await pgOutput()).slice(0, 40),
+)
+
+const editor = page.locator('textarea[aria-label="Python 代码编辑区"]')
+const PG_SORT = `xs = [3, 1, 2]
+for i in range(len(xs)):
+    for j in range(len(xs) - 1 - i):
+        if xs[j] > xs[j + 1]:
+            xs[j], xs[j + 1] = xs[j + 1], xs[j]
+print(xs)
+`
+await editor.fill(PG_SORT)
+await page.getByRole('button', { name: '运行' }).click()
+await page.waitForTimeout(1800)
+
+check(
+  '自定义代码区：列表被识别成数组舞台',
+  (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'array',
+)
+
+// 编辑器是"透明 textarea 盖在高亮层上"，两层必须严丝合缝，否则光标会跑偏
+const pgAlign = await page.evaluate(() => {
+  const textarea = document.querySelector('textarea[aria-label="Python 代码编辑区"]')
+  const layer = textarea.parentElement.querySelector('div[aria-hidden]')
+  return {
+    scroll: textarea.scrollHeight,
+    layer: layer.getBoundingClientRect().height,
+    line: parseFloat(getComputedStyle(textarea).lineHeight),
+    pad: parseFloat(getComputedStyle(textarea).paddingTop),
+  }
+})
+check(
+  '自定义代码区：编辑器两层高度一致',
+  Math.abs(pgAlign.scroll - pgAlign.layer) <= 6,
+  `${pgAlign.scroll} vs ${pgAlign.layer}`,
+)
+
+const pgBox = await editor.boundingBox()
+await page.mouse.click(pgBox.x + 200, pgBox.y + pgAlign.line * 2 + pgAlign.line / 2 + pgAlign.pad)
+const pgCaretLine = await editor.evaluate((el) => el.value.slice(0, el.selectionStart).split('\n').length)
+check('自定义代码区：点击第 3 行光标落在第 3 行', pgCaretLine === 3, `第 ${pgCaretLine} 行`)
+
+check(
+  '自定义代码区：变量面板显示 xs',
+  (await page.locator('[data-variable-chips]').textContent().catch(() => '')).includes('xs'),
+)
+
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(200)
+check('自定义代码区：最后一帧可见输出', (await pgOutput()).includes('[1, 2, 3]'), (await pgOutput()).slice(0, 30))
+
+await editor.fill('def f(:\n    pass\n')
+await page.getByRole('button', { name: '运行' }).click()
+await page.waitForTimeout(1400)
+const pgError = await page.locator('[data-playground-error]').textContent().catch(() => '')
+check('自定义代码区：语法错误标出行号', /SyntaxError/.test(pgError) && /第 1 行/.test(pgError), pgError.slice(0, 40))
+
+await editor.fill('i = 0\nwhile True:\n    i += 1\n')
+await page.getByRole('button', { name: '运行' }).click()
+await page.waitForTimeout(3500)
+check(
+  '自定义代码区：死循环被截断而不是卡死',
+  (await page.locator('text=步数用尽').count()) > 0,
+)
 
 await browser.close()
 

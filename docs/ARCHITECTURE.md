@@ -109,6 +109,27 @@
 
 ---
 
+### ADR-010：自定义代码区在**子进程**里执行，不在请求线程里 exec
+
+- **决策**：用户代码由 `python -m app.playground.child` 在独立子进程里跑，
+  父进程只负责喂 stdin、等超时、校验 JSON。子进程内：`RLIMIT_AS`（POSIX）、
+  导入白名单、`print` 重定向、步数与墙钟双重预算。
+- **理由**：
+  1. `sys.settrace` 只能打断 Python 层，拦不住 `time.sleep(100)` / `sum(range(10**9))`，
+     只有进程能被打断；
+  2. 内存上限只能设在子进程上，设在自己身上会把整个服务拖死；
+  3. 用户代码把解释器搞崩时，死的应该是子进程。
+- **代价**：每次执行 +80ms 进程启动；结果必须过一遍 JSON + Pydantic 校验
+  （这一步反而成了协议护栏：子进程发错字段会被 500 挡住，而不是把脏数据推给前端）。
+- **中断信号用 `BaseException` 子类**：用户代码里最常见的 `except Exception`
+  不能把"预算用尽"吞掉，否则执行停不下来。
+- **没有解决**：这不是真沙箱。反射绕过、CPU 侧信道、输出信道都在防护之外，
+  公开部署靠并发 2 + 每 IP 每分钟 20 次兜底。要更强隔离得换容器。
+
+细节见 [PLAYGROUND.md](./PLAYGROUND.md)。
+
+---
+
 ## 4. 目录结构
 
 ```
@@ -340,7 +361,7 @@ class RunResponse(BaseModel):
     duration_ms: float
 ```
 
-### 5.2 五种 state 形态
+### 5.2 六种 state 形态
 
 ```python
 ArrayState        items + span + aux      # 排序 / 查找
@@ -352,6 +373,8 @@ TreeState         nodes + root + layout   # 树：中序布局（BST）/ 层序�
 GraphState        nodes + edges + status  # 图：节点状态、距离表、前驱、待处理集合
                   + distances + parents
                   + frontier + path
+MatrixState       rows + row_labels       # 二维表：DP 的 dp[i][j] / dict 键值表
+                  + col_labels + truncated #   自定义代码区引入（见 ADR-010）
 ```
 
 前端 `features/visualization/Visualizer.tsx` 按 `state.kind` 分发到对应渲染器。
