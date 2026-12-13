@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../lib/cn'
 import type { GraphState, Step } from '../../types/step'
 import { GRAPH_NODE_R, layoutGraph } from './graphLayout'
@@ -19,11 +19,45 @@ const STATUS_TONE: Record<string, string> = {
   visited: 'stroke-viz-sorted fill-viz-sorted/12 text-viz-sorted',
 }
 
-export function GraphStage({ step, kinds }: { step: Step; kinds?: string[] }) {
+export function GraphStage({
+  step,
+  kinds,
+  maxWidth,
+  maxHeight,
+}: {
+  step: Step
+  kinds?: string[]
+  /** 显示尺寸上限。不传就沿用算法页的"宽度撑满、高度自适应"。
+   *  自定义代码区的舞台比算法页窄，传了这两个值才会按框算尺寸。 */
+  maxWidth?: number
+  maxHeight?: number
+}) {
   const state = step.state as GraphState
   const { nodes, edges, status, distances, frontier } = state
 
   const geometry = useMemo(() => layoutGraph(nodes, edges), [nodes, edges])
+
+  // 显式算出显示宽高。
+  //
+  // 为什么要算：SVG 的 `max-height: 100%` 在"父容器高度不确定"时会被浏览器
+  // 直接忽略（这里父容器只有 max-height），结果图比卡片高，被 overflow-hidden
+  // 从顶部裁掉——节点正好在最上面时就"看不见了"。
+  //
+  // 只在传了上限时启用（自定义代码区）；算法页保持原来的撑满行为不变。
+  const display = useMemo(() => {
+    if (maxWidth === undefined && maxHeight === undefined) return null
+    if (geometry.width === 0) return { width: maxWidth ?? 820, height: maxHeight ?? 440 }
+
+    const ratio = geometry.height / geometry.width
+    const widthCap = maxWidth ?? 820
+    let width = Math.min(Math.max(geometry.width * 1.35, Math.min(620, widthCap)), widthCap)
+    let height = width * ratio
+    if (maxHeight !== undefined && height > maxHeight) {
+      height = maxHeight
+      width = height / ratio
+    }
+    return { width: Math.round(width), height: Math.round(height) }
+  }, [geometry.width, geometry.height, maxWidth, maxHeight])
 
   // 当前帧里被点名的节点/边（比 status 更"此刻"）
   const hotNodes = new Map<string, string>()
@@ -90,12 +124,16 @@ export function GraphStage({ step, kinds }: { step: Step; kinds?: string[] }) {
           <svg
             viewBox={`0 0 ${geometry.width} ${geometry.height}`}
             className="mx-auto block"
-            style={{
-              // 小图放大到接近舞台宽度，否则几个节点会缩在中间一小块
-              width: Math.min(Math.max(geometry.width * 1.35, 620), 820),
-              maxHeight: '100%',
-              maxWidth: '100%',
-            }}
+            style={
+              display
+                ? { width: display.width, height: display.height, maxWidth: '100%' }
+                : {
+                    // 小图放大到接近舞台宽度，否则几个节点会缩在中间一小块
+                    width: Math.min(Math.max(geometry.width * 1.35, 620), 820),
+                    maxHeight: '100%',
+                    maxWidth: '100%',
+                  }
+            }
             role="img"
             aria-label={`图，共 ${nodes.length} 个节点`}
           >

@@ -54,6 +54,10 @@ export function PlaygroundStage({ step }: { step: PlaygroundStep }) {
           step={visual}
           treeTitle="树"
           treeHint="按对象属性推断 · 中序布局"
+          // 算法页的图会铺满约 1000px 的舞台；这里左栏只有 ~850px，
+          // 用同样的尺寸画出来边会拉得很长，节点还会顶到卡片边上
+          graphMaxWidth={600}
+          graphMaxHeight={360}
         />
       </div>
     )

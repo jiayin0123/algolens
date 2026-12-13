@@ -144,7 +144,7 @@ export function CodeEditor({
                   key={lineNo}
                   data-code-line={lineNo}
                   className={cn(
-                    'relative flex items-start',
+                    'relative flex items-start gap-3',
                     isActive && 'bg-accent/10',
                     isError && 'bg-danger-subtle',
                   )}

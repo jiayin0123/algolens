@@ -13,6 +13,9 @@ interface VisualizerProps {
   /** 覆盖树阶段的标题：自定义代码区画的是"用户的对象"，不是 BST 或堆 */
   treeTitle?: string
   treeHint?: string
+  /** 图阶段的显示上限。默认值服务算法页；自定义代码区的舞台更窄，传小一点 */
+  graphMaxWidth?: number
+  graphMaxHeight?: number
 }
 
 /**
@@ -21,7 +24,14 @@ interface VisualizerProps {
  * 这是"可视化层与算法解耦"的落点——新增一种数据结构形态时，
  * 只需要在这里注册一个渲染器，页面本身不用改。
  */
-export function Visualizer({ step, kinds, treeTitle, treeHint }: VisualizerProps) {
+export function Visualizer({
+  step,
+  kinds,
+  treeTitle,
+  treeHint,
+  graphMaxWidth,
+  graphMaxHeight,
+}: VisualizerProps) {
   switch (step.state.kind) {
     case 'array':
       return <ArrayStage step={step} kinds={kinds} />
@@ -34,7 +44,7 @@ export function Visualizer({ step, kinds, treeTitle, treeHint }: VisualizerProps
     case 'tree':
       return <TreeStage step={step} kinds={kinds} title={treeTitle} hint={treeHint} />
     case 'graph':
-      return <GraphStage step={step} kinds={kinds} />
+      return <GraphStage step={step} kinds={kinds} maxWidth={graphMaxWidth} maxHeight={graphMaxHeight} />
     case 'matrix':
       return <MatrixStage step={step} />
     default: {

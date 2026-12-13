@@ -409,6 +409,89 @@ for (const theme of ['light', 'dark']) {
   await context.close()
 }
 
+// ── 4.5 自定义代码区：光标对得上、图画得下 ────────────────
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const p = await context.newPage()
+  await p.goto(`${BASE}/playground`, { waitUntil: 'networkidle' })
+  await p.waitForTimeout(1200)
+
+  // 输入层是透明的 textarea，盖在语法色图层上。两层的左边界差多少，
+  // 光标就偏离字符多少——差 12px 时看起来就是"光标落在字符上"。
+  const align = await p.evaluate(() => {
+    const textarea = document.querySelector('textarea[aria-label="Python 代码编辑区"]')
+    const row = textarea.parentElement.querySelector('[data-code-line="1"]')
+    const code = row.querySelector('code')
+    return {
+      pad: parseFloat(getComputedStyle(textarea).paddingLeft),
+      codeStart: code.getBoundingClientRect().left - row.getBoundingClientRect().left,
+    }
+  })
+  check(
+    '自定义代码区：光标与字符对齐',
+    Math.abs(align.pad - align.codeStart) <= 1,
+    `内边距 ${align.pad} / 代码起点 ${align.codeStart}`,
+  )
+
+  // 切到带图的示例
+  await p.getByRole('button', { name: '图的遍历' }).click()
+  await p.waitForTimeout(2200)
+
+  const graph = await p.evaluate(() => {
+    const card = document.querySelector('[data-playground-stage] > div')
+    const svg = card?.querySelector('svg')
+    if (!card || !svg) return null
+    const cardRect = card.getBoundingClientRect()
+    const svgRect = svg.getBoundingClientRect()
+    const nodes = [...card.querySelectorAll('[data-graph-node] circle')].map((el) =>
+      el.getBoundingClientRect(),
+    )
+    const outside = nodes.filter(
+      (node) =>
+        node.top < cardRect.top - 1 ||
+        node.bottom > cardRect.bottom + 1 ||
+        node.left < cardRect.left - 1 ||
+        node.right > cardRect.right + 1,
+    )
+    // 边长按 viewBox → 屏幕的缩放换算，量的是屏幕上真实的边
+    const scale = svgRect.width / svg.viewBox.baseVal.width
+    const edges = [...svg.querySelectorAll('line')].map(
+      (line) =>
+        Math.hypot(
+          line.x2.baseVal.value - line.x1.baseVal.value,
+          line.y2.baseVal.value - line.y1.baseVal.value,
+        ) * scale,
+    )
+    return {
+      cards: Math.round(cardRect.width),
+      svgWidth: Math.round(svgRect.width),
+      svgHeight: Math.round(svgRect.height),
+      cardHeight: Math.round(cardRect.height),
+      nodes: nodes.length,
+      outside: outside.length,
+      longestEdge: Math.round(Math.max(...edges, 0)),
+    }
+  })
+
+  check(
+    '自定义代码区：图的节点完整落在卡片里',
+    graph !== null && graph.outside === 0,
+    graph ? `节点 ${graph.nodes} / 越界 ${graph.outside}` : '没有找到图',
+  )
+  check(
+    '自定义代码区：图不撑满舞台宽度',
+    graph !== null && graph.svgWidth <= graph.cards * 0.85,
+    graph ? `图 ${graph.svgWidth} / 卡片 ${graph.cards}` : '',
+  )
+  check(
+    '自定义代码区：边长不超过卡片宽度的三分之一',
+    graph !== null && graph.longestEdge <= graph.cards / 3,
+    graph ? `最长边 ${graph.longestEdge} / 卡片 ${graph.cards}` : '',
+  )
+
+  await context.close()
+}
+
 // ── 5. 双主题真的换了颜色 ──────────────────────────────
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })

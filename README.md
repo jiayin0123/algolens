@@ -202,14 +202,14 @@ switch (step.state.kind) {
 ```powershell
 cd backend;  .\.venv\Scripts\python.exe -m pytest   # 1995 项
 cd frontend; node scripts/e2e.mjs                   # 209 项端到端
-             node scripts/audit.mjs                 # 143 项视觉审计
+             node scripts/audit.mjs                 # 147 项视觉审计
 ```
 
 | 套件 | 覆盖 |
 |---|---|
 | **pytest 1995** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断 |
 | **e2e 209** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐 |
-| **audit 143** | 27 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构 |
+| **audit 147** | 27 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构、编辑器光标对齐、图的越界与边长 |
 
 ---
 
