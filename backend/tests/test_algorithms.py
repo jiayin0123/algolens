@@ -317,6 +317,82 @@ def test_bst_rejects_duplicates():
         UniqueSequenceParams(items=[3, 3])
 
 
+# ── 红黑树 ──────────────────────────────────────────────
+def _red_black_state(values: list[int], target: int):
+    from app.algorithms.base import RedBlackParams
+
+    return execute(get_spec("red-black-tree"), RedBlackParams(items=values, target=target))
+
+
+def _assert_red_black_properties(state, expected_values: list[int]) -> None:
+    by_id = {node.id: node for node in state.nodes}
+    assert sorted(node.value for node in state.nodes) == sorted(expected_values)
+    if state.root is None:
+        assert not expected_values
+        return
+    assert by_id[state.root].color == "black", "根节点必须是黑色"
+
+    def walk(node_id: str) -> int:
+        node = by_id[node_id]
+        if node.color == "red":
+            for child_id in (node.left, node.right):
+                if child_id is not None:
+                    assert by_id[child_id].color == "black", "红节点的孩子必须是黑色"
+        left = walk(node.left) if node.left is not None else 1
+        right = walk(node.right) if node.right is not None else 1
+        assert left == right, f"{node.value} 左右黑高不一致：{left} vs {right}"
+        return left + (1 if node.color == "black" else 0)
+
+    walk(state.root)
+
+
+def _inorder(state) -> list[int]:
+    by_id = {node.id: node for node in state.nodes}
+
+    def walk(node_id: str | None) -> list[int]:
+        if node_id is None:
+            return []
+        node = by_id[node_id]
+        return walk(node.left) + [node.value] + walk(node.right)
+
+    return walk(state.root)
+
+
+def test_red_black_tree_after_insert_has_valid_colors():
+    values = [7, 3, 18, 10, 22, 8, 11, 26, 2, 6, 13]
+    response = _red_black_state(values, 18)
+    final = response.steps[-1].state
+    _assert_red_black_properties(final, [value for value in values if value != 18])
+    assert response.steps[-1].event_type == "done"
+
+
+def test_red_black_tree_is_still_a_bst():
+    values = [14, 6, 18, 16, 25, 26, 29, 28, 31, 10, 32, 27]
+    final = _red_black_state(values, 18).steps[-1].state
+    assert _inorder(final) == sorted(value for value in values if value != 18)
+
+
+def test_red_black_tree_deletes_target():
+    values = [7, 3, 18, 10, 22, 8, 11, 26, 2, 6, 13]
+    final = _red_black_state(values, 18).steps[-1].state
+    assert 18 not in [node.value for node in final.nodes]
+    assert len(final.nodes) == len(values) - 1
+
+
+def test_red_black_tree_missing_target_leaves_tree():
+    values = [10, 5, 15, 3, 7, 12, 20]
+    final = _red_black_state(values, 99).steps[-1].state
+    _assert_red_black_properties(final, values)
+    assert 99 not in [node.value for node in final.nodes]
+
+
+def test_red_black_tree_nodes_have_colors():
+    values = [1, 2, 3, 4, 5, 6, 7]
+    final = _red_black_state(values, 4).steps[-1].state
+    assert all(node.color in ("red", "black") for node in final.nodes)
+    assert any(node.color == "red" for node in final.nodes)
+
+
 # ── 堆 ──────────────────────────────────────────────────
 def test_heap_satisfies_max_heap_property():
     """每个节点都不小于它的孩子——这就是大顶堆的定义。"""

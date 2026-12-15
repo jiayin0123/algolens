@@ -13,6 +13,7 @@ from app.algorithms.base import (
     GraphParams,
     HeapParams,
     JosephusParams,
+    RedBlackParams,
     SequenceParams,
     Tracer,
     UniqueSequenceParams,
@@ -33,6 +34,7 @@ from app.algorithms.sorting.quick import quick_sort
 from app.algorithms.sorting.selection import selection_sort
 from app.algorithms.sorting.shell import shell_sort
 from app.algorithms.structures.bst import bst_insert
+from app.algorithms.structures.red_black import RedBlackTracer, red_black_tree
 from app.algorithms.structures.heap import heap_insert
 from app.algorithms.structures.linked_list import reverse_list
 from app.algorithms.structures.queue import josephus
@@ -162,6 +164,16 @@ REGISTRY: dict[str, AlgorithmSpec] = {
         params_model=UniqueSequenceParams,
         filename="bst.py",
         make_tracer=_tree_tracer("inorder"),
+    ),
+    "red-black-tree": AlgorithmSpec(
+        slug="red-black-tree",
+        name="红黑树",
+        category="data-structures",
+        difficulty="advanced",
+        fn=red_black_tree,
+        params_model=RedBlackParams,
+        filename="red_black_tree.py",
+        make_tracer=lambda fn, _items, max_steps: RedBlackTracer(fn, max_steps),
     ),
     "heap": AlgorithmSpec(
         slug="heap",

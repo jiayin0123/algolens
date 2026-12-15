@@ -28,6 +28,7 @@ __all__ = [
     "GraphParams",
     "HeapParams",
     "JosephusParams",
+    "RedBlackParams",
     "SequenceParams",
     "Tracer",
     "TraceInvariantError",
@@ -433,6 +434,12 @@ class UniqueSequenceParams(SequenceParams):
         if len(set(values)) != len(values):
             raise ValueError("二叉搜索树要求每个值互不相同")
         return values
+
+
+class RedBlackParams(UniqueSequenceParams):
+    """红黑树：建树用 items，建完后再删除 target。"""
+
+    target: int = Field(ge=1, le=99, description="要删除的值")
 
 
 class HeapParams(SequenceParams):

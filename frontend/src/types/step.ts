@@ -76,6 +76,8 @@ export interface TreeNode {
   right: string | null
   /** N 叉树用 children；二叉树留空。前端取并集。 */
   children?: string[] | null
+  /** 红黑树节点颜色；普通二叉树 / 堆为空 */
+  color?: 'red' | 'black' | null
 }
 
 export interface TreeState {

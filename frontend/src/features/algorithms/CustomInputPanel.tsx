@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Minus, Plus, Shuffle } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { MAX_SIZE, MIN_SIZE, parseItems } from './parseItems'
@@ -15,6 +15,10 @@ interface CustomInputPanelProps {
   targetMode?: boolean
   target?: number
   onTargetChange?: (value: number) => void
+  /** 目标值输入框的文案与上限（二叉查找 vs 红黑树删除不同） */
+  targetLabel?: string
+  targetHint?: string
+  targetMax?: number
   /** 应用前自动升序整理（二分查找的前提） */
   sortOnApply?: boolean
 }
@@ -25,6 +29,9 @@ export function CustomInputPanel({
   targetMode = false,
   target,
   onTargetChange,
+  targetLabel = '目标值',
+  targetHint = '在这个有序数组里找它',
+  targetMax = 999,
   sortOnApply = false,
 }: CustomInputPanelProps) {
   const [draft, setDraft] = useState(items.join(', '))
@@ -129,29 +136,31 @@ export function CustomInputPanel({
       {targetMode && (
         <div className="mt-2.5 flex items-center gap-2">
           <label htmlFor="search-target" className="text-[11px] text-ink-3">
-            目标值
+            {targetLabel}
           </label>
           <input
             id="search-target"
             type="number"
             min={1}
-            max={999}
+            max={targetMax}
             value={target ?? ''}
             onChange={(event) => {
               const next = Number(event.target.value)
               if (!Number.isFinite(next) || event.target.value === '') return
-              onTargetChange?.(Math.min(999, Math.max(1, Math.round(next))))
+              onTargetChange?.(Math.min(targetMax, Math.max(1, Math.round(next))))
             }}
-            aria-label="要查找的目标值"
+            aria-label={sortOnApply ? '要查找的目标值' : targetLabel}
             className="h-8 w-24 rounded-sm border border-line bg-surface-sunken px-2.5 font-mono text-[12.5px] text-ink outline-none transition-[color,border-color,box-shadow] focus:border-accent focus:ring-2 focus:ring-accent/15"
           />
-          <span className="text-[11px] text-ink-3">在这个有序数组里找它</span>
+          <span className="text-[11px] text-ink-3">{targetHint}</span>
         </div>
       )}
 
       <div className="mt-2 flex items-center justify-between gap-3">
         {targetMode ? (
-          <p className="text-[11px] text-ink-3">数组会自动按升序整理</p>
+          <p className="text-[11px] text-ink-3">
+            {sortOnApply ? '数组会自动按升序整理' : '数组保持你输入的顺序'}
+          </p>
         ) : (
           <div className="flex items-center gap-1">
             {PRESETS.map((preset) => (

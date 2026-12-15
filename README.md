@@ -27,7 +27,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 
 ## 已上线
 
-### 算法库（25 个）
+### 算法库（26 个）
 
 | 分类 | 算法 | 引入的新能力 |
 |---|---|---|
@@ -41,6 +41,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 | 数据结构 | 队列 | `QueueState` + 横向渲染器、`n/k` 参数面板 |
 | 数据结构 | 链表 | `LinkedListState` + 节点/箭头、命名指针（prev/cur/next） |
 | 数据结构 | 二叉搜索树 | `TreeState` + **中序布局**（横坐标天然有序） |
+| 数据结构 | 红黑树 | 节点颜色 + 插入/删除修复：变色、旋转、NIL 哨兵 |
 | 数据结构 | 堆 | 复用 `TreeState` + **层序布局** + 数组视图（树与数组同一份数据） |
 | 图论 | BFS | `GraphState` + **确定性力导向布局** + 距离表 + 待处理集合 |
 | 图论 | DFS | 复用 `GraphState`，仅取出顺序不同（栈 vs 队列） |
@@ -203,16 +204,16 @@ switch (step.state.kind) {
 ## 测试
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m pytest   # 2019 项
-cd frontend; node scripts/e2e.mjs                   # 217 项端到端
-             node scripts/audit.mjs                 # 148 项视觉审计
+cd backend;  .\.venv\Scripts\python.exe -m pytest   # 2100 项
+cd frontend; node scripts/e2e.mjs                   # 220 项端到端
+             node scripts/audit.mjs                 # 152 项视觉审计
 ```
 
 | 套件 | 覆盖 |
 |---|---|
-| **pytest 2019** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断 |
-| **e2e 217** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐、卫星卡升降 |
-| **audit 148** | 27 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构、编辑器光标对齐、图的越界与边长、卫星卡不撑破左栏 |
+| **pytest 2100** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断、红黑树性质 |
+| **e2e 220** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐、卫星卡升降、红黑树渲染 |
+| **audit 152** | 28 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构、编辑器光标对齐、图的越界与边长、卫星卡不撑破左栏 |
 
 ---
 

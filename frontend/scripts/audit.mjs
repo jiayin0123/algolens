@@ -24,6 +24,7 @@ const PAGES = [
   { path: '/algorithms/queue', name: '队列' },
   { path: '/algorithms/linked-list', name: '链表' },
   { path: '/algorithms/bst', name: 'BST' },
+  { path: '/algorithms/red-black-tree', name: '红黑树' },
   { path: '/algorithms/heap', name: '堆' },
   { path: '/algorithms/bfs', name: 'BFS' },
   { path: '/algorithms/dijkstra', name: 'Dijkstra' },

@@ -79,6 +79,7 @@ export function AlgorithmPage() {
 function AlgorithmView({ content }: { content: AlgorithmContent }) {
   const kind = content.inputKind ?? 'array'
   const isSearch = kind === 'search'
+  const targetMode = isSearch || kind === 'tree-target'
   const [searchParams, setSearchParams] = useSearchParams()
 
   // 深链接：URL 里带了合法输入就用它，否则回落到默认值。
@@ -123,7 +124,7 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
 
   const setTarget = (next: number) => {
     setTargetState(next)
-    if (isSearch) syncUrl({ target: String(next) })
+    if (targetMode) syncUrl({ target: String(next) })
   }
 
   const setText = (next: string) => {
@@ -154,9 +155,9 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
     if (kind === 'brackets') return { text }
     if (kind === 'josephus') return { n: josephus.n, k: josephus.k }
     if (kind === 'graph') return { edges: graph.edges, start: graph.start }
-    if (isSearch) return { items: ordered, target }
+    if (targetMode) return { items: ordered, target }
     return { items: ordered }
-  }, [kind, isSearch, ordered, target, text, josephus, graph])
+  }, [kind, targetMode, ordered, target, text, josephus, graph])
 
   const { data: run, error, loading, retry } = useRun(content.slug, params)
   const allSteps = useMemo(() => run?.steps ?? [], [run])
@@ -443,9 +444,12 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
           <CustomInputPanel
             items={ordered}
             onChange={setItems}
-            targetMode={isSearch}
+            targetMode={targetMode}
             target={target}
             onTargetChange={setTarget}
+            targetLabel={kind === 'tree-target' ? '要删除的值' : undefined}
+            targetHint={kind === 'tree-target' ? '删除后红黑性质仍成立' : undefined}
+            targetMax={kind === 'tree-target' ? 99 : undefined}
             sortOnApply={isSearch}
           />
         )}

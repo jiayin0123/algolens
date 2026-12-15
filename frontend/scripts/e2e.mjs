@@ -603,7 +603,7 @@ const navLabels = await page.evaluate(() =>
 check(
   '导航是四个入口（死锁不占顶级）',
   navLabels.length === 4 &&
-    navLabels.join('/') === '算法库/函数实验室/进程管理/自定义代码' &&
+    navLabels.join('/') === '算法库/自定义代码/函数实验室/进程管理' &&
     !navLabels.includes('死锁'),
   navLabels.join(' / '),
 )
@@ -810,11 +810,27 @@ check(
   `${heapBefore} → ${heapAfter} 步`,
 )
 
-// 目录里能看到 25 个算法
+// 红黑树：建树 + 删除，节点要带红黑颜色
+await page.goto(`${BASE}/algorithms/red-black-tree`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1600)
+check('红黑树页面可用', (await page.locator('h1').innerText()).includes('红黑树'))
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+const rbNodes = await page.locator('[data-tree-node]').count()
+check('红黑树删除后还有 7 个节点', rbNodes === 7, `${rbNodes} 个`)
+const rbColors = await page.evaluate(() => {
+  const fills = [...document.querySelectorAll('[data-tree-node] > circle:not([fill="none"])')]
+    .map((element) => getComputedStyle(element).fill)
+  return { red: fills.includes('rgb(220, 38, 38)'), black: fills.includes('rgb(31, 41, 55)') }
+})
+check('红黑树节点渲染红黑两色', rbColors.red && rbColors.black, JSON.stringify(rbColors))
+
+// 目录里能看到 26 个算法
 await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1400)
 const catalogCount = await page.locator('a[href^="/algorithms/"]').count()
-check('算法库有 25 个算法', catalogCount === 25, `${catalogCount} 个`)
+check('算法库有 26 个算法', catalogCount === 26, `${catalogCount} 个`)
 
 // ── 递归主题与函数页四项交互 ─────────────────────────────
 await page.goto(`${BASE}/functions/factorial`, { waitUntil: 'networkidle' })

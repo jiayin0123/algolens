@@ -7,6 +7,7 @@ import { BFS_CONTENT, DFS_CONTENT, DIJKSTRA_CONTENT } from './graph'
 import { HEAP_CONTENT } from './heap'
 import { LINKED_LIST_CONTENT } from './linkedList'
 import { QUEUE_CONTENT } from './queue'
+import { RED_BLACK_TREE_CONTENT } from './redBlackTree'
 import { KRUSKAL_CONTENT, PRIM_CONTENT } from './mst'
 import {
   BELLMAN_FORD_CONTENT,
@@ -38,6 +39,7 @@ export const CONTENT: Record<string, AlgorithmContent> = {
   queue: QUEUE_CONTENT,
   'linked-list': LINKED_LIST_CONTENT,
   bst: BST_CONTENT,
+  'red-black-tree': RED_BLACK_TREE_CONTENT,
   heap: HEAP_CONTENT,
   bfs: BFS_CONTENT,
   dfs: DFS_CONTENT,

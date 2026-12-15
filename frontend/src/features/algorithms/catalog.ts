@@ -26,7 +26,7 @@ export interface CatalogItem {
   time?: string
   space?: string
   /** 输入形状：决定用哪个输入面板与后端参数模型 */
-  inputKind?: 'array' | 'search' | 'brackets' | 'josephus' | 'graph'
+  inputKind?: 'array' | 'search' | 'tree-target' | 'brackets' | 'josephus' | 'graph'
 }
 
 export const CATALOG: CatalogItem[] = [
@@ -142,6 +142,18 @@ export const CATALOG: CatalogItem[] = [
     available: true,
     time: 'O(log n)',
     space: 'O(n)',
+  },
+  {
+    slug: 'red-black-tree',
+    name: '红黑树',
+    en: 'Red-Black Tree',
+    category: 'data-structures',
+    difficulty: 'advanced',
+    summary: '带颜色的平衡二叉搜索树：插入和删除靠变色与旋转，把树高稳定压在 O(log n)。',
+    available: true,
+    time: 'O(log n)',
+    space: 'O(n)',
+    inputKind: 'tree-target',
   },
   {
     slug: 'heap',

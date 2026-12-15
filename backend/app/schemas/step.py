@@ -101,6 +101,8 @@ class TreeNode(BaseModel):
     right: str | None = None
     """N 叉树用 children；二叉树留空。两者可以同时存在，前端取并集。"""
     children: list[str] | None = None
+    """红黑树节点颜色；普通二叉树 / 堆留空。"""
+    color: Literal["red", "black"] | None = None
 
 
 class TreeState(BaseModel):

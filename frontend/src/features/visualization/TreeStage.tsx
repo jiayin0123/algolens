@@ -24,8 +24,10 @@ export function TreeStage({
 }) {
   const state = step.state as TreeState
   const { nodes, root, layout, array } = state
-  const heading = title ?? (layout === 'level' ? '堆（大顶堆）' : '二叉搜索树')
-  const subtitle = hint ?? (layout === 'level' ? '完全二叉树 · 按层' : '左小右大 · 中序布局')
+  const hasColors = nodes.some((node) => node.color === 'red' || node.color === 'black')
+  const heading = title ?? (hasColors ? '红黑树' : layout === 'level' ? '堆（大顶堆）' : '二叉搜索树')
+  const subtitle =
+    hint ?? (hasColors ? '左小右大 · 红黑性质' : layout === 'level' ? '完全二叉树 · 按层' : '左小右大 · 中序布局')
 
   const geometry = useMemo(() => layoutTree(nodes, root, layout), [nodes, root, layout])
 
@@ -39,6 +41,17 @@ export function TreeStage({
     if (kindsHere.includes('active')) return 'stroke-viz-visited fill-viz-visited/12 text-viz-visited'
     if (kindsHere.includes('sorted')) return 'stroke-viz-sorted fill-viz-sorted/12 text-viz-sorted'
     return 'stroke-line-strong fill-surface text-ink'
+  }
+  const ringOf = (id: string) => {
+    const kindsHere = step.highlights
+      .filter((h) => h.target === `node:${id}`)
+      .map((h) => h.kind)
+    if (kindsHere.includes('swap')) return 'stroke-viz-swap'
+    if (kindsHere.includes('compare')) return 'stroke-viz-compare'
+    if (kindsHere.includes('pivot')) return 'stroke-viz-pivot'
+    if (kindsHere.includes('active')) return 'stroke-viz-visited'
+    if (kindsHere.includes('sorted')) return 'stroke-viz-sorted'
+    return null
   }
 
   const padding = 24
@@ -61,8 +74,6 @@ export function TreeStage({
     }
     return indexSet
   }, [step.highlights, nodes])
-
-  void byId
 
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-panel">
@@ -91,7 +102,7 @@ export function TreeStage({
             // 给一个最小显示宽度，viewBox 等比放大，节点跟着变大。
             style={{ width: Math.min(Math.max(width, 440), 860), maxWidth: '100%' }}
             role="img"
-            aria-label={`${layout === 'level' ? '堆' : '二叉搜索树'}，共 ${nodes.length} 个节点`}
+            aria-label={`${heading}，共 ${nodes.length} 个节点`}
           >
             <g transform={`translate(${padding},${padding})`}>
               {/* 先画边，节点压在上层 */}
@@ -109,19 +120,55 @@ export function TreeStage({
 
               {geometry.placed.map((node) => (
                 <g key={node.id} data-tree-node transform={`translate(${node.x},${node.y})`}>
-                  <circle
-                    r={TREE_NODE_R}
-                    strokeWidth="2"
-                    className={cn('transition-colors duration-[var(--dur-base)]', toneOf(`node:${node.id}`))}
-                  />
-                  <text
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="font-mono text-[15px] font-medium"
-                    style={{ fill: 'currentColor' }}
-                  >
-                    {node.value}
-                  </text>
+                  {byId.get(node.id)?.color ? (
+                    <>
+                      <circle
+                        r={TREE_NODE_R}
+                        strokeWidth="2"
+                        className={cn(
+                          'transition-colors duration-[var(--dur-base)]',
+                          byId.get(node.id)?.color === 'red'
+                            ? 'fill-[#dc2626] stroke-[#991b1b]'
+                            : 'fill-[#1f2937] stroke-[#0b1220]',
+                        )}
+                      />
+                      {ringOf(node.id) && (
+                        <circle
+                          r={TREE_NODE_R + 4}
+                          fill="none"
+                          strokeWidth="2.5"
+                          className={ringOf(node.id)!}
+                        />
+                      )}
+                      <text
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="font-mono text-[15px] font-medium"
+                        style={{ fill: '#ffffff' }}
+                      >
+                        {node.value}
+                      </text>
+                    </>
+                  ) : (
+                    <>
+                      <circle
+                        r={TREE_NODE_R}
+                        strokeWidth="2"
+                        className={cn(
+                          'transition-colors duration-[var(--dur-base)]',
+                          toneOf(`node:${node.id}`),
+                        )}
+                      />
+                      <text
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="font-mono text-[15px] font-medium"
+                        style={{ fill: 'currentColor' }}
+                      >
+                        {node.value}
+                      </text>
+                    </>
+                  )}
                 </g>
               ))}
             </g>
@@ -157,6 +204,18 @@ export function TreeStage({
       )}
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line px-5 py-2.5">
+        {hasColors && (
+          <>
+            <span className="flex items-center gap-1.5 text-[11px] text-ink-3">
+              <span className="size-2 rounded-full bg-[#dc2626]" aria-hidden />
+              红节点
+            </span>
+            <span className="flex items-center gap-1.5 text-[11px] text-ink-3">
+              <span className="size-2 rounded-full bg-[#1f2937]" aria-hidden />
+              黑节点
+            </span>
+          </>
+        )}
         {LEGEND.filter((item) => !kinds || kinds.includes(item.kind)).map((item) => (
           <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-ink-3">
             <span className={cn('size-2 rounded-full', item.tone)} aria-hidden />

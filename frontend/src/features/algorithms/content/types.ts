@@ -29,7 +29,7 @@ export interface AlgorithmContent {
   difficulty: Difficulty
   summary: string
   /** 输入形状决定用哪个输入面板与参数模型 */
-  inputKind?: 'array' | 'search' | 'brackets' | 'josephus' | 'graph'
+  inputKind?: 'array' | 'search' | 'tree-target' | 'brackets' | 'josephus' | 'graph'
   /** 页面上的"试一试"引导：给一个反直觉的观察点，按钮直接套用预设输入 */
   insight?: {
     title: string
