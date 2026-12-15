@@ -1,4 +1,4 @@
-"""生成 AlgoLens 答辩 PPT（产品体验版 · 18 页 · 字号加大）。
+"""生成 AlgoLens 答辩 PPT（产品体验版 · 19 页 · 字号加大）。
 
 重心：先讲清楚网站结构和一次完整的操作，再逐个拆解四个交互，
 然后两个实验室；实现原理放在最后三页，讲「看得懂的原理」而不是术语。
@@ -101,8 +101,6 @@ def title(slide, value, *, size=34):
 def page_number(slide, index, total):
     text(slide, f"{index:02d}", left=SLIDE_W - MARGIN - 0.6, top=SLIDE_H - 0.56,
          width=0.6, height=0.3, size=11, color=INK3, font=MONO, align=PP_ALIGN.RIGHT)
-    text(slide, f"AlgoLens · {index}/{total}", left=MARGIN, top=SLIDE_H - 0.56,
-         width=4.5, height=0.3, size=11, color=INK3)
 
 
 def picture(slide, path, *, left, top, width, height, framed=False):
@@ -172,7 +170,7 @@ def card(slide, *, left, top, width, height, accent=None):
     return box
 
 
-TOTAL = 18
+TOTAL = 19
 LAYOUT = json.loads((ASSETS / "layout.json").read_text(encoding="utf-8"))
 
 
@@ -186,15 +184,13 @@ text(slide, "AlgoLens", left=MARGIN, top=1.85, width=CONTENT_W, height=1.4,
      size=76, color=INK, bold=True, line_spacing=1.0)
 text(slide, "让算法的执行过程可以「回放」", left=MARGIN, top=3.3, width=CONTENT_W,
      height=0.62, size=29, color=ACCENT, bold=True)
-text(slide, "代码高亮、可视化、讲解、进度条——四样东西始终对齐在同一步上。\n"
-           "不是播放动画，是做了一把能停在任意一步的「放大镜」。",
-     left=MARGIN, top=4.2, width=9.2, height=1.0, size=17, color=INK2, line_spacing=1.6)
+text(slide, "算法库把每一步看清楚，自定义代码区让你写自己的代码、当场回放。\n"
+           "从「看懂」到「写出来」——这是一个能停、能改、能验证的算法练习场。",
+     left=MARGIN, top=4.2, width=9.6, height=1.0, size=16.5, color=INK2, line_spacing=1.6)
 
 rule(slide, top=5.66)
-text(slide, "25 个算法  ·  11 个函数实验  ·  4 种调度  ·  2 个死锁演示  ·  1 个自定义代码区",
+text(slide, "25 个算法  ·  11 个函数实验  ·  4 种调度  ·  1 个自定义代码区",
      left=MARGIN, top=5.86, width=CONTENT_W, height=0.34, size=13, color=INK3, font=MONO)
-text(slide, "Python · FastAPI · React  ·  免安装、免登录，打开就能用",
-     left=MARGIN, top=6.22, width=CONTENT_W, height=0.34, size=13, color=INK3)
 page_number(slide, 1, TOTAL)
 
 
@@ -249,12 +245,12 @@ title(slide, "四个入口，一条主线")
 entries = [
     ("算法库", "25 个", ["排序 8 · 查找 2", "数据结构 5 · 图论 7", "分析 3"], ACCENT,
      "→ 详情页：单步回放"),
+    ("自定义代码区", "1 个", ["写自己的 Python", "自动变图 · 卫星卡", "粘贴源码可跑"], ACCENT,
+     "→ 写代码：逐帧回放"),
     ("函数实验室", "11 个", ["函数调用 3", "递归 2 · 作用域 2", "引用 2 · 高阶 2"], SUCCESS,
      "→ 详情页：看调用栈"),
     ("进程管理", "6 个", ["进程与线程", "调度算法 4", "死锁演示 2"],
      RGBColor(0x9A, 0x5B, 0x1E), "→ 详情页：调度 / 死锁"),
-    ("自定义代码区", "1 个", ["写自己的 Python", "自动变图 · 卫星卡", "粘贴源码可跑"], ACCENT,
-     "→ 写代码：逐帧回放"),
 ]
 for index, (head, count, items, color, tail) in enumerate(entries):
     left = MARGIN + index * 2.98
@@ -346,7 +342,7 @@ page_number(slide, 5, TOTAL)
 # ── 06 进度条 ───────────────────────────────────────────
 slide = new_slide()
 label(slide, "交互 ②")
-title(slide, "进度条：能停、能倒、能跳")
+title(slide, "进度条：随时停在关键的那一步")
 
 picture(slide, ASSETS / "panel-playback.png", left=MARGIN, top=2.0, width=11.6, height=1.5,
         framed=True)
@@ -393,7 +389,7 @@ for index, (head, body) in enumerate(rows):
 page_number(slide, 7, TOTAL)
 
 
-# ── 08 六种可视化形态 ───────────────────────────────────
+# ── 08 九种可视化形态 ───────────────────────────────────
 slide = new_slide()
 label(slide, "可视化样例")
 title(slide, "九种数据结构，各有各的画法", size=30)
@@ -450,9 +446,39 @@ text(slide, "免登录 · 免安装 · 深浅主题 · 手机也能开",
 page_number(slide, 9, TOTAL)
 
 
-# ── 10 函数实验室 ───────────────────────────────────────
+# ── 10 自定义代码区 ────────────────────────────────────
 slide = new_slide()
 label(slide, "板块二")
+title(slide, "自定义代码区：学完算法，马上在这里写一遍", size=28)
+
+picture(slide, ASSETS / "playground.png", left=MARGIN, top=1.9, width=7.35, height=4.25,
+        framed=True)
+
+text(slide, "学完算法，马上在这里写一遍。\n"
+           "列表、图、树、队列、集合……值怎么变，舞台就怎么画。",
+     left=8.55, top=1.95, width=3.9, height=0.72, size=12, color=INK2, line_spacing=1.5)
+
+points = [
+    ("学完就练", "算法库看完冒泡、BFS，\n直接在这里写一遍、逐帧回看。"),
+    ("自动变图", "列表、二维表、图、树、队列、集合、\n字符串、对象自动识别；主舞台 + 卫星卡。"),
+    ("粘贴源码", "算法库里的 trace.* 埋点自动翻译成\n比较 / 交换 / 基准 / 区间高亮。"),
+    ("有护栏", "子进程执行，步数、超时、内存、\n导入白名单、限流；死循环会停住。"),
+]
+for index, (head, body) in enumerate(points):
+    top = 2.75 + index * 0.86
+    text(slide, head, left=8.55, top=top, width=3.9, height=0.28,
+         size=13.5, color=ACCENT, bold=True)
+    text(slide, body, left=8.55, top=top + 0.32, width=3.9, height=0.5,
+         size=10.8, color=INK3, line_spacing=1.4)
+
+text(slide, "教学闭环：在算法库看懂 → 到自定义代码区亲手写 → 逐帧验证自己的想法。",
+     left=MARGIN, top=6.45, width=CONTENT_W, height=0.32, size=13, color=INK2)
+page_number(slide, 10, TOTAL)
+
+
+# ── 11 函数实验室 ───────────────────────────────────────
+slide = new_slide()
+label(slide, "板块三")
 title(slide, "函数实验室：看见调用栈")
 
 picture(slide, ASSETS / "functions.png", left=MARGIN, top=1.95, width=6.5, height=4.35,
@@ -474,12 +500,12 @@ for index, (head, body) in enumerate(points):
 
 text(slide, "函数调用 · 递归 · 变量作用域 · 对象引用 · 高阶函数",
      left=7.7, top=6.55, width=4.6, height=0.32, size=11, color=INK3)
-page_number(slide, 10, TOTAL)
+page_number(slide, 11, TOTAL)
 
 
-# ── 11 进程管理 · 进程与线程 ────────────────────────────
+# ── 12 进程管理 · 进程与线程 ────────────────────────────
 slide = new_slide()
-label(slide, "板块三")
+label(slide, "板块四")
 title(slide, "进程管理：先分清进程和线程", size=30)
 
 picture(slide, ASSETS / "pm-compare.png", left=MARGIN, top=1.95, width=11.6, height=3.95,
@@ -499,12 +525,12 @@ for index, (head, body) in enumerate(cols):
          size=11.5, color=ACCENT, bold=True)
     text(slide, body, left=MARGIN + 1.78, top=top + 0.01, width=8.6, height=0.28,
          size=11, color=INK3)
-page_number(slide, 11, TOTAL)
+page_number(slide, 12, TOTAL)
 
 
-# ── 12 进程管理 · 调度与死锁 ────────────────────────────
+# ── 13 进程管理 · 调度与死锁 ────────────────────────────
 slide = new_slide()
-label(slide, "板块三")
+label(slide, "板块四")
 title(slide, "调度与死锁：两个可回放的实验", size=30)
 
 picture(slide, ASSETS / "scheduling.png", left=MARGIN, top=1.9, width=5.55, height=3.6,
@@ -520,35 +546,6 @@ text(slide, "死锁", left=6.95, top=5.62, width=4.2, height=0.32,
      size=15, color=INK, bold=True)
 text(slide, "两个线程各持一把锁、各等对方那把。\n等待关系一成环，谁也无法推进。",
      left=6.95, top=6.02, width=5.6, height=0.72, size=12, color=INK3, line_spacing=1.5)
-page_number(slide, 12, TOTAL)
-
-
-# ── 13 自定义代码区 ─────────────────────────────────────
-slide = new_slide()
-label(slide, "板块四")
-title(slide, "自定义代码区：写自己的 Python，也能逐帧回放", size=28)
-
-picture(slide, ASSETS / "playground.png", left=MARGIN, top=1.9, width=7.35, height=4.25,
-        framed=True)
-
-text(slide, "列表、二维表、图、树、队列、集合、字符串、对象属性……\n"
-           "值怎么变，舞台就怎么画；不用写任何注解。",
-     left=8.55, top=1.95, width=3.9, height=0.8, size=12.5, color=INK2, line_spacing=1.55)
-
-points = [
-    ("自动变图", "九种形态按值的形状和操作推断；\n主舞台之外并列卫星卡，点一下就换。"),
-    ("粘贴源码", "算法库里的 trace.* 埋点自动翻译成\n比较 / 交换 / 基准 / 区间高亮。"),
-    ("有护栏", "子进程执行，步数、超时、内存、\n导入白名单、限流；死循环会停住。"),
-]
-for index, (head, body) in enumerate(points):
-    top = 2.95 + index * 1.08
-    text(slide, head, left=8.55, top=top, width=3.9, height=0.3,
-         size=14, color=ACCENT, bold=True)
-    text(slide, body, left=8.55, top=top + 0.34, width=3.9, height=0.62,
-         size=11.2, color=INK3, line_spacing=1.5)
-
-text(slide, "把「只能看」变成「能改、能跑、能回放」——最想补的一块补上了。",
-     left=MARGIN, top=6.45, width=CONTENT_W, height=0.32, size=13, color=INK2)
 page_number(slide, 13, TOTAL)
 
 
@@ -593,9 +590,65 @@ page_number(slide, 14, TOTAL)
 
 
 
-# ── 15 后端怎么记下每一步 ───────────────────────────────
+# ── 15 自定义代码区：原理 ───────────────────────────────
 slide = new_slide()
-label(slide, "怎么实现的 ①")
+label(slide, "怎么实现的 ②")
+title(slide, "自定义代码区：用户代码怎么逐帧跑起来", size=30)
+
+flow = [
+    ("提交代码", "POST /playground/run"),
+    ("子进程", "compile + exec"),
+    ("settrace", "逐行记快照"),
+    ("值→图", "推断 + 多视图"),
+    ("前端回放", "同一套播放器"),
+]
+for index, (head, body) in enumerate(flow):
+    left = MARGIN + index * 2.38
+    card(slide, left=left, top=1.9, width=2.05, height=1.2)
+    text(slide, head, left=left + 0.22, top=2.05, width=1.6, height=0.32,
+         size=13, color=INK, bold=True)
+    text(slide, body, left=left + 0.22, top=2.45, width=1.62, height=0.55,
+         size=9.5, color=INK3, line_spacing=1.35)
+    if index < len(flow) - 1:
+        text(slide, "→", left=left + 2.1, top=2.3, width=0.24, height=0.36,
+             size=18, color=INK3, font=MONO)
+
+card(slide, left=MARGIN, top=3.35, width=5.6, height=2.7)
+text(slide, "为什么必须是子进程", left=MARGIN + 0.3, top=3.5, width=5.0, height=0.32,
+     size=13.5, color=ACCENT, bold=True)
+safety = [
+    "用户代码会写 while True；settrace 只能停在 Python 层",
+    "超时 / 内存上限 / 进程崩溃，都只影响这次执行",
+    "步数用尽或超时 → 抛 BaseException，except Exception 吞不掉",
+    "import 白名单 + print 重定向 + 并发限流",
+]
+for index, item in enumerate(safety):
+    top = 3.94 + index * 0.5
+    text(slide, f"·  {item}", left=MARGIN + 0.3, top=top, width=5.0, height=0.42,
+         size=10.5, color=INK3, line_spacing=1.35)
+
+card(slide, left=6.8, top=3.35, width=5.5, height=2.7)
+text(slide, "值怎么变成图", left=6.8 + 0.3, top=3.5, width=4.8, height=0.32,
+     size=13.5, color=ACCENT, bold=True)
+inference = [
+    "静态线索：deque / append+pop / pop(0) / set.add / children",
+    "运行时类型：deque → 队列、set → 集合、str → 字符格",
+    "值形状：list → 柱状图、list[list] → 矩阵、邻接表 → 图、left/right → 树",
+    "最多 4 个候选：主舞台 + 卫星卡，点一下切换",
+]
+for index, item in enumerate(inference):
+    top = 3.94 + index * 0.5
+    text(slide, f"·  {item}", left=6.8 + 0.3, top=top, width=4.9, height=0.42,
+         size=10.5, color=INK3, line_spacing=1.35)
+
+text(slide, "用户代码不写任何埋点；只有函数定义时自动拿默认数据跑一次。每帧仍是完整快照，回退和算法库一样是 O(1)。",
+     left=MARGIN, top=6.42, width=CONTENT_W, height=0.3, size=11, color=INK2)
+page_number(slide, 15, TOTAL)
+
+
+# ── 16 后端怎么记下每一步 ───────────────────────────────
+slide = new_slide()
+label(slide, "怎么实现的 ③")
 title(slide, "后端是怎么记下每一步的")
 
 # 左：一段真实的算法代码
@@ -654,12 +707,12 @@ text(slide, "存「完整快照」 ← 我们选这个", left=7.25, top=5.82, wi
      size=12, color=ACCENT, bold=True)
 text(slide, "退到第 5 步：直接取第 5 帧，瞬间的", left=7.25, top=6.18,
      width=4.9, height=0.3, size=11, color=INK3)
-page_number(slide, 15, TOTAL)
+page_number(slide, 16, TOTAL)
 
 
-# ── 16 怎么保证记下来的东西是对的 ──────────────────────
+# ── 17 怎么保证记下来的东西是对的 ──────────────────────
 slide = new_slide()
-label(slide, "怎么实现的 ②")
+label(slide, "怎么实现的 ④")
 title(slide, "怎么保证记下来的东西是对的")
 
 # 左：行号
@@ -713,12 +766,12 @@ text(slide, "测试守这一条：所有帧的对象 id 必须互不相同。",
 
 text(slide, "第 4 条真抓到过问题：加拓扑排序时，有一行代码写了但从没被执行，测试直接报红。",
      left=MARGIN, top=6.56, width=CONTENT_W, height=0.3, size=11.5, color=SUCCESS)
-page_number(slide, 16, TOTAL)
+page_number(slide, 17, TOTAL)
 
 
-# ── 17 技术栈 ───────────────────────────────────────────
+# ── 18 技术栈 ───────────────────────────────────────────
 slide = new_slide()
-label(slide, "怎么实现的 ③")
+label(slide, "怎么实现的 ⑤")
 title(slide, "前后端各用了什么")
 
 groups = [
@@ -760,9 +813,9 @@ for index, (name, why) in enumerate(tools):
          size=12, color=ACCENT, font=MONO, bold=True)
     text(slide, why, left=left, top=6.42, width=3.4, height=0.3,
          size=10.5, color=INK3)
-page_number(slide, 17, TOTAL)
+page_number(slide, 18, TOTAL)
 
-# ── 18 收尾 ─────────────────────────────────────────────
+# ── 19 收尾 ─────────────────────────────────────────────
 slide = new_slide()
 label(slide, "总结")
 title(slide, "做到了什么，还差什么")
@@ -770,10 +823,10 @@ title(slide, "做到了什么，还差什么")
 text(slide, "已经能用", left=MARGIN, top=2.1, width=5.2, height=0.34,
      size=15, color=SUCCESS, bold=True)
 for index, item in enumerate([
-    "25 个算法，九种可视化形态",
+    "25 个算法 + 9 种可视化形态",
+    "自定义代码区：在线练习刚学的算法",
     "11 个函数实验，5 个主题",
     "进程管理：概念 + 调度 + 死锁",
-    "自定义代码区：写自己的 Python，逐帧回放",
     "单步 / 回退 / 跳转 / 筛选 / 分享",
 ]):
     text(slide, f"— {item}", left=MARGIN, top=2.55 + index * 0.48, width=5.2, height=0.32,
@@ -782,21 +835,21 @@ for index, item in enumerate([
 text(slide, "还差什么", left=7.0, top=2.1, width=5.2, height=0.34,
      size=15, color=DANGER, bold=True)
 for index, item in enumerate([
+    "无法运行或可视化的代码（input、受限 import、引用图）",
     "面向对象方法主题（对象展示已就绪）",
     "线程并发、动态规划",
-    "自定义代码区的 input() 与对象引用图",
     "更严格的沙箱（容器隔离）",
 ]):
     text(slide, f"— {item}", left=7.0, top=2.55 + index * 0.48, width=5.4, height=0.32,
          size=13, color=INK2)
 
 rule(slide, top=4.95, color=ACCENT)
-text(slide, "它不是一个「演示动画」的集合，\n而是一把能停在任意一步、并解释给你听的放大镜。",
+text(slide, "它不是一个「演示动画」的集合，\n而是一个能停、能改、能验证的算法练习场。",
      left=MARGIN, top=5.15, width=CONTENT_W, height=0.95, size=19, color=INK, bold=True,
      line_spacing=1.6)
 text(slide, "github.com/jiayin0123/algolens          algolens-8xzl.onrender.com",
      left=MARGIN, top=6.45, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
-page_number(slide, 18, TOTAL)
+page_number(slide, 19, TOTAL)
 
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
