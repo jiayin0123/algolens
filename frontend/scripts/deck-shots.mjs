@@ -100,7 +100,15 @@ for (const [slug, name] of SHAPES) {
   sizes[name] = box ? [Math.round(box.width), Math.round(box.height)] : [0, 0]
 }
 
-// 自定义代码区：主舞台 + 卫星卡 + 编辑器（第 13 页用）
+// 红黑树：第 9 页复杂算法案例（停在第 33 步，正好有一次重染色）
+await page.goto(`${BASE}/algorithms/red-black-tree?step=32`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1600)
+const rbStage = AT(page, 1, 1)
+await rbStage.screenshot({ path: join(OUT, 'red-black.png') })
+const rbBox = await rbStage.boundingBox()
+sizes['red-black.png'] = rbBox ? [Math.round(rbBox.width), Math.round(rbBox.height)] : [0, 0]
+
+// 自定义代码区：主舞台 + 卫星卡 + 编辑器（第 11 页用）
 const BFS = `from collections import deque
 adj = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": ["E"], "E": []}
 q, seen = deque(["A"]), set()
