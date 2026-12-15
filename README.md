@@ -204,8 +204,8 @@ switch (step.state.kind) {
 
 ```powershell
 cd backend;  .\.venv\Scripts\python.exe -m pytest   # 2019 项
-cd frontend; node scripts/e2e.mjs                   # 209 项端到端
-             node scripts/audit.mjs                 # 147 项视觉审计
+cd frontend; node scripts/e2e.mjs                   # 217 项端到端
+             node scripts/audit.mjs                 # 148 项视觉审计
 ```
 
 | 套件 | 覆盖 |

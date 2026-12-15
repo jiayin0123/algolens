@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 为答辩 PPT 采集元素级截图：代码面板、播放条、注解面板、六种可视化形态。
  *
  * 放在 frontend/scripts 下是因为 playwright 装在 frontend/node_modules。
@@ -99,6 +99,36 @@ for (const [slug, name] of SHAPES) {
   const box = await stage.boundingBox()
   sizes[name] = box ? [Math.round(box.width), Math.round(box.height)] : [0, 0]
 }
+
+// 自定义代码区：主舞台 + 卫星卡 + 编辑器（第 13 页用）
+const BFS = `from collections import deque
+adj = {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": ["E"], "E": []}
+q, seen = deque(["A"]), set()
+while q:
+    node = q.popleft()
+    if node in seen:
+        continue
+    seen.add(node)
+    q.extend(adj[node])
+print(sorted(seen))
+`
+await page.goto(`${BASE}/playground`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('textarea[aria-label="Python 代码编辑区"]').fill(BFS)
+await page.getByRole('button', { name: '运行', exact: true }).click()
+await page.waitForTimeout(2200)
+await page.locator('h1').click()
+for (let i = 0; i < 14; i += 1) {
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(50)
+}
+await page.waitForTimeout(500)
+const playground = page.locator('[data-work-area]')
+await playground.screenshot({ path: join(OUT, 'playground.png') })
+const playgroundBox = await playground.boundingBox()
+sizes['playground.png'] = playgroundBox
+  ? [Math.round(playgroundBox.width), Math.round(playgroundBox.height)]
+  : [0, 0]
 
 await browser.close()
 console.log(JSON.stringify(sizes, null, 1))
