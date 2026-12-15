@@ -789,33 +789,36 @@ page_number(slide, 18, TOTAL)
 # ── 19 收尾 ─────────────────────────────────────────────
 slide = new_slide()
 label(slide, "总结")
-title(slide, "做到了什么，还差什么")
+title(slide, "已经做到什么，边界在哪")
 
-text(slide, "已经能用", left=MARGIN, top=2.1, width=5.2, height=0.34,
+text(slide, "已经做到", left=MARGIN, top=2.1, width=5.2, height=0.34,
      size=15, color=SUCCESS, bold=True)
 for index, item in enumerate([
-    "26 个算法 + 9 种可视化形态",
-    "自定义代码区：在线练习刚学的算法",
-    "11 个函数实验，5 个主题",
-    "进程管理：概念 + 调度 + 死锁",
+    "26 个算法，代码 / 状态 / 讲解同步",
+    "红黑树：变色、旋转、删除修复逐帧回放",
+    "自定义代码区：写 Python，自动变图并回放",
+    "函数实验室 11 个实验 + 进程管理 6 个演示",
     "单步 / 回退 / 跳转 / 筛选 / 分享",
 ]):
     text(slide, f"— {item}", left=MARGIN, top=2.55 + index * 0.48, width=5.2, height=0.32,
          size=13, color=INK2)
 
-text(slide, "还差什么", left=7.0, top=2.1, width=5.2, height=0.34,
+text(slide, "当前边界", left=7.0, top=2.1, width=5.2, height=0.34,
      size=15, color=DANGER, bold=True)
-for index, item in enumerate([
-    "无法运行或可视化的代码（input、受限 import、引用图）",
-    "面向对象方法主题（对象展示已就绪）",
-    "线程并发、动态规划",
-    "更严格的沙箱（容器隔离）",
-]):
-    text(slide, f"— {item}", left=7.0, top=2.55 + index * 0.48, width=5.4, height=0.32,
-         size=13, color=INK2)
+boundaries = [
+    ("不能跑任意代码", "不支持 input()；os / sys / socket 等 import 被拦；死循环和超时会中止"),
+    ("只能画部分结构", "普通对象只显示属性表，不画引用图；动态规划暂无专用页面"),
+    ("隔离不是容器级", "子进程 + 超时 + 内存上限 + 白名单 + 限流；不能防刻意逃逸"),
+]
+for index, (head, body) in enumerate(boundaries):
+    top = 2.55 + index * 0.82
+    text(slide, head, left=7.0, top=top, width=5.4, height=0.26,
+         size=12.5, color=INK, bold=True)
+    text(slide, body, left=7.0, top=top + 0.28, width=5.4, height=0.5,
+         size=10.8, color=INK3, line_spacing=1.35)
 
 rule(slide, top=4.95, color=ACCENT)
-text(slide, "它不是一个「演示动画」的集合，\n而是一个能停、能改、能验证的算法练习场。",
+text(slide, "算法库把过程讲清楚，自定义代码区让你亲手写一遍。\n两步都能停在任意一帧。",
      left=MARGIN, top=5.15, width=CONTENT_W, height=0.95, size=19, color=INK, bold=True,
      line_spacing=1.6)
 text(slide, "github.com/jiayin0123/algolens          algolens-8xzl.onrender.com",
