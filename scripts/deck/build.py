@@ -818,11 +818,8 @@ for index, (head, body) in enumerate(boundaries):
          size=10.8, color=INK3, line_spacing=1.35)
 
 rule(slide, top=4.95, color=ACCENT)
-text(slide, "先把算法看明白，再把代码写出来。\n每一步都有代码、状态和图。",
-     left=MARGIN, top=5.15, width=CONTENT_W, height=0.95, size=19, color=INK, bold=True,
-     line_spacing=1.6)
 text(slide, "github.com/jiayin0123/algolens          algolens-8xzl.onrender.com",
-     left=MARGIN, top=6.45, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
+     left=MARGIN, top=5.3, width=CONTENT_W, height=0.32, size=12, color=INK3, font=MONO)
 page_number(slide, 19, TOTAL)
 
 
