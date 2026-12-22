@@ -18,6 +18,9 @@ interface VisualizerProps {
   /** 图阶段的显示上限。默认值服务算法页；自定义代码区的舞台更窄，传小一点 */
   graphMaxWidth?: number
   graphMaxHeight?: number
+  /** 矩阵阶段标题（DP 表 / 字符串表 / 哈希桶等） */
+  matrixTitle?: string
+  matrixHint?: string
 }
 
 /**
@@ -33,6 +36,8 @@ export function Visualizer({
   treeHint,
   graphMaxWidth,
   graphMaxHeight,
+  matrixTitle,
+  matrixHint,
 }: VisualizerProps) {
   switch (step.state.kind) {
     case 'array':
@@ -48,7 +53,7 @@ export function Visualizer({
     case 'graph':
       return <GraphStage step={step} kinds={kinds} maxWidth={graphMaxWidth} maxHeight={graphMaxHeight} />
     case 'matrix':
-      return <MatrixStage step={step} />
+      return <MatrixStage step={step} title={matrixTitle} hint={matrixHint} />
     case 'set':
       return <SetStage step={step} />
     case 'text':

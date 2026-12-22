@@ -29,7 +29,21 @@ export interface AlgorithmContent {
   difficulty: Difficulty
   summary: string
   /** 输入形状决定用哪个输入面板与参数模型 */
-  inputKind?: 'array' | 'search' | 'tree-target' | 'brackets' | 'josephus' | 'graph'
+  inputKind?: 'array' | 'search' | 'tree-target' | 'brackets' | 'josephus' | 'graph' | 'text'
+  /** 数组类算法的默认输入（不填就用冒泡排序的默认数组） */
+  defaultItems?: number[]
+  /** text / brackets 类算法的默认文本 */
+  defaultText?: string
+  /** text 输入框的标题、占位符和提示 */
+  textLabel?: string
+  textPlaceholder?: string
+  textHint?: string
+  /** 图论算法的默认边表与起点 */
+  defaultEdges?: string
+  defaultStart?: string
+  /** 覆盖矩阵/树渲染器的标题与提示 */
+  visualTitle?: string
+  visualHint?: string
   /** 页面上的"试一试"引导：给一个反直觉的观察点，按钮直接套用预设输入 */
   insight?: {
     title: string

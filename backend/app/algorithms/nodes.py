@@ -1,4 +1,4 @@
-﻿"""链表 / 树的记录器。
+"""链表 / 树的记录器。
 
 这两类和数组的差别在于：状态不是"一段连续的值"，而是**一组带关系的节点**。
 所以 state 里存的是 nodes + 指针，坐标由前端算（ADR-007）。
@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from app.algorithms.trace_core import TraceCore, TraceInvariantError
@@ -289,3 +289,88 @@ class TreeTracer(TraceCore):
             ],
             dict(variables),
         )
+
+
+class TreeSnapshotTracer(TraceCore):
+    """通用树快照记录器。
+
+    适合自带节点对象的树（AVL、线段树、Trie、霍夫曼树）：
+    节点只要提供 value，以及 left/right 或 children，就能被拍成快照。
+    颜色和角标（平衡因子、区间、结束标记）从节点属性读取。
+    """
+
+    def __init__(
+        self,
+        fn: Callable[..., Any],
+        max_steps: int = 2000,
+        layout: str = "inorder",
+    ) -> None:
+        super().__init__(fn, max_steps)
+        self.nodes: dict[str, TreeNode] = {}
+        self.root: str | None = None
+        self.layout = layout
+        self._counter = 0
+
+    def _id(self, node: Any) -> str | None:
+        if node is None or getattr(node, "value", None) is None:
+            return None
+        node_id = getattr(node, "nid", None)
+        if node_id is None:
+            self._counter += 1
+            node_id = f"t{self._counter}"
+            node.nid = node_id
+        return node_id
+
+    def _state(self) -> TreeState:
+        ordered = sorted(self.nodes.values(), key=lambda node: int(node.id[1:]))
+        return TreeState(
+            nodes=[node.model_copy() for node in ordered],
+            root=self.root,
+            layout=self.layout,  # type: ignore[arg-type]
+            array=None,
+        )
+
+    def sync(
+        self,
+        root: Any,
+        event: EventType,
+        description: str,
+        highlights: Iterable[Any] | None = None,
+        kind: HighlightKind = HighlightKind.ACTIVE,
+        **variables: Any,
+    ) -> None:
+        collected: list[TreeNode] = []
+
+        def walk(node: Any) -> str | None:
+            if node is None or getattr(node, "value", None) is None:
+                return None
+            node_id = self._id(node)
+            left = walk(getattr(node, "left", None))
+            right = walk(getattr(node, "right", None))
+            raw_children = getattr(node, "children", None)
+            children = (
+                [walk(child) for child in raw_children] if raw_children is not None else None
+            )
+            collected.append(
+                TreeNode(
+                    id=node_id,
+                    value=node.value,
+                    left=left,
+                    right=right,
+                    children=[child for child in children if child is not None] if children is not None else None,
+                    color=getattr(node, "color", None),
+                    badge=getattr(node, "badge", None),
+                )
+            )
+            return node_id
+
+        self.root = walk(root)
+        self.nodes = {node.id: node for node in collected}
+
+        marks: list[Highlight] = []
+        for item in highlights or []:
+            node_id = item if isinstance(item, str) else self._id(item)
+            if node_id is not None:
+                marks.append(Highlight(target=f"node:{node_id}", kind=kind))
+
+        self._emit(event, self._here(), description, marks, variables)

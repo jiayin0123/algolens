@@ -65,6 +65,7 @@ class GraphTracer(TraceCore):
         start: str,
         description: str | None = None,
         seed_start: bool = True,
+        track_flow: bool = False,
     ) -> None:
         """建立图：节点、边、初始状态一次性给定。
 
@@ -74,7 +75,13 @@ class GraphTracer(TraceCore):
         """
         self.nodes = [GraphNode(id=nid, label=nid) for nid in node_ids]
         self.edges = [
-            GraphEdge(source=src, target=dst, weight=weight) for src, dst, weight in edges
+            GraphEdge(
+                source=src,
+                target=dst,
+                weight=weight,
+                flow=0.0 if track_flow else None,
+            )
+            for src, dst, weight in edges
         ]
         for nid in node_ids:
             self.status[nid] = "unvisited"
@@ -121,6 +128,25 @@ class GraphTracer(TraceCore):
             self._here(),
             description or f"从待处理集合取出 {node_id}",
             [Highlight(target=f"node:{node_id}", kind=HighlightKind.SWAP)],
+            dict(variables),
+        )
+
+    def set_frontier(
+        self,
+        order: list[str],
+        description: str | None = None,
+        **variables: Any,
+    ) -> None:
+        """直接重排待处理集合（A* 的优先队列需要按 f 值排序）。"""
+        self.frontier = list(order)
+        for node_id in self.frontier:
+            if self.status.get(node_id) != "visited":
+                self.status[node_id] = "frontier"
+        self._emit(
+            EventType.SELECT,
+            self._here(),
+            description or f"待处理集合：{', '.join(self.frontier) or '空'}",
+            [],
             dict(variables),
         )
 
@@ -187,6 +213,30 @@ class GraphTracer(TraceCore):
             description or f"记下 {node_id} 是从 {parent} 过来的",
             [],
             {},
+        )
+
+    def set_flow(
+        self,
+        source: str,
+        target: str,
+        flow: float,
+        description: str | None = None,
+        **variables: Any,
+    ) -> None:
+        """把一条边的当前流量记下来（最大流算法用）。"""
+        for edge in self.edges:
+            if edge.source == source and edge.target == target:
+                edge.flow = flow
+                break
+            if not self.directed and edge.source == target and edge.target == source:
+                edge.flow = flow
+                break
+        self._emit(
+            EventType.WRITE,
+            self._here(),
+            description or f"边 {source}-{target} 的流量更新为 {flow:g}",
+            [Highlight(target=f"edge:{source}-{target}", kind=HighlightKind.ACTIVE)],
+            {"flow": flow} | variables,
         )
 
     def _weight(self, source: str, target: str) -> float | None:

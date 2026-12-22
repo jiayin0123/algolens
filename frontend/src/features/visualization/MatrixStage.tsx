@@ -15,7 +15,15 @@ const TONE: Record<string, string> = {
  * 两种东西会落到这里：DP 的二维表，和 dict 这种"键值表"。
  * 单元格高亮用 target = "matrix[行][列]"，和数组同一套语义。
  */
-export function MatrixStage({ step }: { step: Step }) {
+export function MatrixStage({
+  step,
+  title,
+  hint,
+}: {
+  step: Step
+  title?: string
+  hint?: string
+}) {
   const state = step.state as MatrixState
   const rows = state.rows
   const columns = Math.max(...rows.map((row) => row.length), 1)
@@ -32,13 +40,13 @@ export function MatrixStage({ step }: { step: Step }) {
     <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-panel">
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="text-body-sm font-medium text-ink">矩阵</span>
+          <span className="text-body-sm font-medium text-ink">{title ?? '矩阵'}</span>
           <span className="tabular font-mono text-data text-ink-3">
             {rows.length} × {columns}
           </span>
         </div>
         <span className="rounded-full bg-canvas-subtle px-2 py-0.5 font-mono text-[11px] text-ink-2">
-          {state.col_labels ? '表格' : '二维表'}
+          {hint ?? (state.col_labels ? '表格' : '二维表')}
         </span>
       </div>
 

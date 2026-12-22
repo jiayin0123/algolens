@@ -169,6 +169,18 @@ export function TreeStage({
                       </text>
                     </>
                   )}
+                  {byId.get(node.id)?.badge && (
+                    <text
+                      x={TREE_NODE_R - 1}
+                      y={-TREE_NODE_R + 1}
+                      textAnchor="end"
+                      dominantBaseline="hanging"
+                      className="font-mono text-[9px]"
+                      style={{ fill: 'var(--text-tertiary)' }}
+                    >
+                      {byId.get(node.id)?.badge}
+                    </text>
+                  )}
                 </g>
               ))}
             </g>

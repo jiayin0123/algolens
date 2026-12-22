@@ -11,6 +11,7 @@ export interface PlacedEdge {
   from: string
   to: string
   weight: number | null
+  flow: number | null
   x1: number
   y1: number
   x2: number
@@ -151,6 +152,7 @@ export function layoutGraph(nodes: GraphNode[], edges: GraphEdge[]): GraphLayout
       from: edge.source,
       to: edge.target,
       weight: edge.weight,
+      flow: edge.flow ?? null,
       x1: from.x,
       y1: from.y,
       x2: to.x,

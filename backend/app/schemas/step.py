@@ -103,6 +103,8 @@ class TreeNode(BaseModel):
     children: list[str] | None = None
     """红黑树节点颜色；普通二叉树 / 堆留空。"""
     color: Literal["red", "black"] | None = None
+    """节点角标：AVL 的平衡因子、线段树的区间、Trie 的终止标记等。"""
+    badge: str | None = None
 
 
 class TreeState(BaseModel):
@@ -126,6 +128,8 @@ class GraphEdge(BaseModel):
     source: str
     target: str
     weight: float | None = None
+    """最大流算法用：这条边当前已经流过的流量。其它图算法留空。"""
+    flow: float | None = None
 
 
 class GraphState(BaseModel):

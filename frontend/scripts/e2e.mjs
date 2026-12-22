@@ -826,11 +826,39 @@ const rbColors = await page.evaluate(() => {
 })
 check('红黑树节点渲染红黑两色', rbColors.red && rbColors.black, JSON.stringify(rbColors))
 
-// 目录里能看到 26 个算法
+// 目录里能看到 50 个算法
 await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1400)
 const catalogCount = await page.locator('a[href^="/algorithms/"]').count()
-check('算法库有 26 个算法', catalogCount === 26, `${catalogCount} 个`)
+check('算法库有 50 个算法', catalogCount === 50, `${catalogCount} 个`)
+
+// 新增分类与文本输入面板
+await page.goto(`${BASE}/algorithms?category=dp`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+check(
+  '动态规划分类有 6 个算法',
+  (await page.locator('a[href^="/algorithms/"]').count()) === 6,
+)
+
+await page.goto(`${BASE}/algorithms/knapsack`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+check('0/1 背包页面有文本输入面板', (await page.getByRole('textbox', { name: '重量 | 价值 | 容量' }).count()) === 1)
+check('0/1 背包页面有 DP 表', (await page.locator('[data-work-area] table').count()) === 1)
+
+await page.goto(`${BASE}/algorithms/kmp`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+check('KMP 页面有文本/模式/next 表', (await page.locator('text=文本 / 模式 / next').count()) > 0)
+
+await page.goto(`${BASE}/algorithms/avl-tree`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+await page.locator('h1').click()
+await page.keyboard.press('End')
+await page.waitForTimeout(400)
+check('AVL 树页面渲染出树节点', (await page.locator('[data-tree-node]').count()) > 0)
+
+await page.goto(`${BASE}/algorithms/max-flow`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1400)
+check('最大流页面渲染出图', (await page.locator('[data-graph-node]').count()) > 0)
 
 // ── 递归主题与函数页四项交互 ─────────────────────────────
 await page.goto(`${BASE}/functions/factorial`, { waitUntil: 'networkidle' })

@@ -78,6 +78,8 @@ export interface TreeNode {
   children?: string[] | null
   /** 红黑树节点颜色；普通二叉树 / 堆为空 */
   color?: 'red' | 'black' | null
+  /** 节点角标：AVL 平衡因子、线段树区间、Trie 终止标记等 */
+  badge?: string | null
 }
 
 export interface TreeState {
@@ -132,6 +134,8 @@ export interface GraphEdge {
   source: string
   target: string
   weight: number | null
+  /** 最大流算法用：当前流量；其它图算法为空 */
+  flow?: number | null
 }
 
 export interface GraphState {

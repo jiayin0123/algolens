@@ -13,6 +13,7 @@ from app.algorithms.base import (
     GraphParams,
     HeapParams,
     JosephusParams,
+    PermutationParams,
     RedBlackParams,
     SequenceParams,
     Tracer,
@@ -21,8 +22,39 @@ from app.algorithms.base import (
 from app.algorithms.graph_algorithms import bfs, dfs, dijkstra, kruskal, prim
 from app.algorithms.graph_more import bellman_ford, topological_sort
 from app.algorithms.graphs import GraphTracer
+from app.algorithms.expanded.backtracking import combination_sum, n_queens, permutations
+from app.algorithms.expanded.data_structures import (
+    avl_tree,
+    fenwick,
+    hash_table,
+    segment_tree,
+    trie,
+    union_find,
+)
+from app.algorithms.expanded.dp import (
+    edit_distance,
+    knapsack,
+    lcs,
+    lis,
+    longest_palindrome,
+    matrix_chain,
+)
+from app.algorithms.expanded.greedy import activity_selection, huffman
+from app.algorithms.expanded.graphs import a_star, floyd_warshall, max_flow, tarjan_scc
+from app.algorithms.expanded.params import (
+    ActivityParams,
+    CombinationSumParams,
+    KnapsackParams,
+    NQueensParams,
+    PairParams,
+    StringParams,
+    TrieParams,
+    UnionFindParams,
+)
+from app.algorithms.expanded.strings import kmp, manacher, rabin_karp
+from app.algorithms.matrix import MatrixTracer
 from app.algorithms.linear import QueueTracer, StackTracer
-from app.algorithms.nodes import LinkedListTracer, TreeTracer
+from app.algorithms.nodes import LinkedListTracer, TreeSnapshotTracer, TreeTracer
 from app.algorithms.searching.binary import binary_search
 from app.algorithms.searching.linear import linear_search
 from app.algorithms.sorting.bubble import bubble_sort
@@ -68,6 +100,14 @@ def _tree_tracer(layout: str) -> Callable[[Callable[..., Any], list, int], Trace
 
 def _graph_tracer(directed: bool = False):
     return lambda fn, _items, max_steps: GraphTracer(fn, max_steps, directed=directed)
+
+
+def _matrix_tracer():
+    return lambda fn, _items, max_steps: MatrixTracer(fn, max_steps)
+
+
+def _snapshot_tree_tracer():
+    return lambda fn, _items, max_steps: TreeSnapshotTracer(fn, max_steps)
 
 
 REGISTRY: dict[str, AlgorithmSpec] = {
@@ -289,6 +329,245 @@ REGISTRY: dict[str, AlgorithmSpec] = {
         fn=bellman_ford,
         params_model=GraphParams,
         filename="bellman_ford.py",
+        make_tracer=_graph_tracer(),
+    ),
+    "knapsack": AlgorithmSpec(
+        slug="knapsack",
+        name="0/1 背包",
+        category="dp",
+        difficulty="intermediate",
+        fn=knapsack,
+        params_model=KnapsackParams,
+        filename="knapsack.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "lcs": AlgorithmSpec(
+        slug="lcs",
+        name="最长公共子序列",
+        category="dp",
+        difficulty="intermediate",
+        fn=lcs,
+        params_model=PairParams,
+        filename="lcs.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "edit-distance": AlgorithmSpec(
+        slug="edit-distance",
+        name="编辑距离",
+        category="dp",
+        difficulty="intermediate",
+        fn=edit_distance,
+        params_model=PairParams,
+        filename="edit_distance.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "lis": AlgorithmSpec(
+        slug="lis",
+        name="最长递增子序列",
+        category="dp",
+        difficulty="intermediate",
+        fn=lis,
+        params_model=ArrayParams,
+        filename="lis.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "matrix-chain": AlgorithmSpec(
+        slug="matrix-chain",
+        name="矩阵连乘",
+        category="dp",
+        difficulty="advanced",
+        fn=matrix_chain,
+        params_model=ArrayParams,
+        filename="matrix_chain.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "longest-palindrome": AlgorithmSpec(
+        slug="longest-palindrome",
+        name="最长回文子串",
+        category="dp",
+        difficulty="intermediate",
+        fn=longest_palindrome,
+        params_model=StringParams,
+        filename="longest_palindrome.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "kmp": AlgorithmSpec(
+        slug="kmp",
+        name="KMP 字符串匹配",
+        category="strings",
+        difficulty="advanced",
+        fn=kmp,
+        params_model=PairParams,
+        filename="kmp.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "rabin-karp": AlgorithmSpec(
+        slug="rabin-karp",
+        name="Rabin-Karp 字符串哈希",
+        category="strings",
+        difficulty="advanced",
+        fn=rabin_karp,
+        params_model=PairParams,
+        filename="rabin_karp.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "manacher": AlgorithmSpec(
+        slug="manacher",
+        name="Manacher 算法",
+        category="strings",
+        difficulty="advanced",
+        fn=manacher,
+        params_model=StringParams,
+        filename="manacher.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "permutations": AlgorithmSpec(
+        slug="permutations",
+        name="全排列",
+        category="backtracking",
+        difficulty="intermediate",
+        fn=permutations,
+        params_model=PermutationParams,
+        filename="permutations.py",
+    ),
+    "n-queens": AlgorithmSpec(
+        slug="n-queens",
+        name="N 皇后",
+        category="backtracking",
+        difficulty="advanced",
+        fn=n_queens,
+        params_model=NQueensParams,
+        filename="n_queens.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "combination-sum": AlgorithmSpec(
+        slug="combination-sum",
+        name="组合总和",
+        category="backtracking",
+        difficulty="intermediate",
+        fn=combination_sum,
+        params_model=CombinationSumParams,
+        filename="combination_sum.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "activity-selection": AlgorithmSpec(
+        slug="activity-selection",
+        name="活动选择",
+        category="greedy",
+        difficulty="intermediate",
+        fn=activity_selection,
+        params_model=ActivityParams,
+        filename="activity_selection.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "huffman": AlgorithmSpec(
+        slug="huffman",
+        name="霍夫曼编码",
+        category="greedy",
+        difficulty="advanced",
+        fn=huffman,
+        params_model=ArrayParams,
+        filename="huffman.py",
+        make_tracer=_snapshot_tree_tracer(),
+    ),
+    "hash-table": AlgorithmSpec(
+        slug="hash-table",
+        name="哈希表（拉链法）",
+        category="data-structures",
+        difficulty="intermediate",
+        fn=hash_table,
+        params_model=ArrayParams,
+        filename="hash_table.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "avl-tree": AlgorithmSpec(
+        slug="avl-tree",
+        name="AVL 树",
+        category="data-structures",
+        difficulty="advanced",
+        fn=avl_tree,
+        params_model=UniqueSequenceParams,
+        filename="avl_tree.py",
+        make_tracer=_snapshot_tree_tracer(),
+    ),
+    "trie": AlgorithmSpec(
+        slug="trie",
+        name="字典树 Trie",
+        category="data-structures",
+        difficulty="intermediate",
+        fn=trie,
+        params_model=TrieParams,
+        filename="trie.py",
+        make_tracer=_snapshot_tree_tracer(),
+    ),
+    "segment-tree": AlgorithmSpec(
+        slug="segment-tree",
+        name="线段树",
+        category="data-structures",
+        difficulty="advanced",
+        fn=segment_tree,
+        params_model=ArrayParams,
+        filename="segment_tree.py",
+        make_tracer=_snapshot_tree_tracer(),
+    ),
+    "fenwick-tree": AlgorithmSpec(
+        slug="fenwick-tree",
+        name="树状数组",
+        category="data-structures",
+        difficulty="advanced",
+        fn=fenwick,
+        params_model=ArrayParams,
+        filename="fenwick_tree.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "union-find": AlgorithmSpec(
+        slug="union-find",
+        name="并查集",
+        category="data-structures",
+        difficulty="intermediate",
+        fn=union_find,
+        params_model=UnionFindParams,
+        filename="union_find.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "floyd-warshall": AlgorithmSpec(
+        slug="floyd-warshall",
+        name="Floyd-Warshall 算法",
+        category="graphs",
+        difficulty="advanced",
+        fn=floyd_warshall,
+        params_model=GraphParams,
+        filename="floyd_warshall.py",
+        make_tracer=_matrix_tracer(),
+    ),
+    "tarjan-scc": AlgorithmSpec(
+        slug="tarjan-scc",
+        name="Tarjan 强连通分量",
+        category="graphs",
+        difficulty="advanced",
+        fn=tarjan_scc,
+        params_model=GraphParams,
+        filename="tarjan_scc.py",
+        make_tracer=_graph_tracer(directed=True),
+    ),
+    "max-flow": AlgorithmSpec(
+        slug="max-flow",
+        name="最大流",
+        category="graphs",
+        difficulty="advanced",
+        fn=max_flow,
+        params_model=GraphParams,
+        filename="max_flow.py",
+        make_tracer=_graph_tracer(directed=True),
+    ),
+    "a-star": AlgorithmSpec(
+        slug="a-star",
+        name="A* 搜索",
+        category="graphs",
+        difficulty="advanced",
+        fn=a_star,
+        params_model=GraphParams,
+        filename="a_star.py",
         make_tracer=_graph_tracer(),
     ),
 }

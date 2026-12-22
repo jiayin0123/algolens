@@ -8,6 +8,7 @@ import { CustomInputPanel } from '../features/algorithms/CustomInputPanel'
 import { BracketInputPanel } from '../features/algorithms/BracketInputPanel'
 import { JosephusInputPanel } from '../features/algorithms/JosephusInputPanel'
 import { GraphInputPanel } from '../features/algorithms/GraphInputPanel'
+import { TextInputPanel } from '../features/algorithms/TextInputPanel'
 import { ComplexityChart } from '../features/algorithms/ComplexityChart'
 import { decodeItems, decodeTarget, encodeItems, decodeStep, useCopyLink } from '../features/algorithms/shareLink'
 import { makePreset } from '../features/algorithms/presets'
@@ -85,21 +86,21 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
   // 深链接：URL 里带了合法输入就用它，否则回落到默认值。
   // 只在首次渲染时读一次，之后由用户操作驱动。
   const [items, setItemsState] = useState<number[]>(
-    () => decodeItems(searchParams.get('items')) ?? DEFAULT_INPUT,
+    () => decodeItems(searchParams.get('items')) ?? content.defaultItems ?? DEFAULT_INPUT,
   )
   const [target, setTargetState] = useState<number>(
     () => decodeTarget(searchParams.get('target')) ?? DEFAULT_TARGET,
   )
   const [text, setTextState] = useState<string>(
-    () => searchParams.get('text') ?? DEFAULT_BRACKETS,
+    () => searchParams.get('text') ?? content.defaultText ?? DEFAULT_BRACKETS,
   )
   const [josephus, setJosephusState] = useState<{ n: number; k: number }>(() => ({
     n: Number(searchParams.get('n')) || DEFAULT_JOSEPHUS.n,
     k: Number(searchParams.get('k')) || DEFAULT_JOSEPHUS.k,
   }))
   const [graph, setGraphState] = useState<{ edges: string; start: string }>(() => ({
-    edges: searchParams.get('edges') ?? DEFAULT_GRAPH.edges,
-    start: searchParams.get('start') ?? DEFAULT_GRAPH.start,
+    edges: searchParams.get('edges') ?? content.defaultEdges ?? DEFAULT_GRAPH.edges,
+    start: searchParams.get('start') ?? content.defaultStart ?? DEFAULT_GRAPH.start,
   }))
 
   // 输入变化时把参数写回 URL（replace，不堆积历史记录）
@@ -153,6 +154,7 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
   // 参数形状由 inputKind 决定，对应后端不同的 Pydantic 模型
   const params = useMemo(() => {
     if (kind === 'brackets') return { text }
+    if (kind === 'text') return { text }
     if (kind === 'josephus') return { n: josephus.n, k: josephus.k }
     if (kind === 'graph') return { edges: graph.edges, start: graph.start }
     if (targetMode) return { items: ordered, target }
@@ -332,10 +334,17 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
       {/* 主舞台 + 代码/步骤。两栏各自粘住，右栏锁定视口高度，
           保证「舞台 / 代码 / 解说」三者在同一屏内。 */}
       <div data-work-area className="mt-5 grid items-stretch gap-6 lg:min-h-[660px] lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_480px]">
-        <div className="space-y-3 lg:sticky lg:top-[84px] lg:self-start">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-[84px] lg:self-start">
           {run && step ? (
             <>
-              <Visualizer step={step} kinds={kinds} />
+              <Visualizer
+                step={step}
+                kinds={kinds}
+                treeTitle={content.visualTitle}
+                treeHint={content.visualHint}
+                matrixTitle={content.visualTitle}
+                matrixHint={content.visualHint}
+              />
               <StepFilterBar
                 options={filterOptions}
                 active={filter}
@@ -375,7 +384,7 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
         {/* 右栏：解说在上、代码在下。
             不锁视口高度——左栏已经没有输入面板，两栏自然等高，
             一屏就能同时看到舞台、解说和代码。 */}
-        <div className="flex min-h-0 flex-col gap-3 lg:[contain:size]">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:[contain:size]">
           {run && step ? (
             <>
               {/* 解说放在代码**上面**：它是这一页最该被读的文字。
@@ -436,6 +445,14 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
       <div className="mt-6 grid max-w-[720px]">
         {kind === 'brackets' ? (
           <BracketInputPanel text={text} onChange={setText} />
+        ) : kind === 'text' ? (
+          <TextInputPanel
+            text={text}
+            onChange={setText}
+            label={content.textLabel}
+            placeholder={content.textPlaceholder}
+            hint={content.textHint}
+          />
         ) : kind === 'josephus' ? (
           <JosephusInputPanel n={josephus.n} k={josephus.k} onChange={setJosephus} />
         ) : kind === 'graph' ? (
@@ -459,7 +476,7 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
       <section className="mt-20 grid max-w-[1200px] gap-10 border-t border-line pt-12 lg:grid-cols-[200px_1fr]">
         <div>
           <p className="text-label uppercase text-ink-3">原理</p>
-          <h2 className="mt-3 text-h2 text-ink">它是怎么排的</h2>
+          <h2 className="mt-3 text-h2 text-ink">它是怎么工作的</h2>
         </div>
 
         <div className="space-y-8">

@@ -143,6 +143,15 @@ export function GraphStage({
               const chosen = inTree(edge.from, edge.to)
               const midX = (edge.x1 + edge.x2) / 2
               const midY = (edge.y1 + edge.y2) / 2
+              const label =
+                edge.flow !== null && edge.flow !== undefined
+                  ? edge.weight !== null
+                    ? `${edge.flow}/${edge.weight}`
+                    : String(edge.flow)
+                  : edge.weight !== null
+                    ? String(edge.weight)
+                    : null
+              const labelWidth = label ? Math.max(22, label.length * 7 + 8) : 22
 
               // 端点缩到圆周上，避免线戳进节点里
               const angle = Math.atan2(edge.y2 - edge.y1, edge.x2 - edge.x1)
@@ -171,12 +180,12 @@ export function GraphStage({
                     )}
                   />
                   {/* 权重标签：有木有显眼，取决于边是不是正在被检查 */}
-                  {edge.weight !== null && (
+                  {label !== null && (
                     <g>
                       <rect
-                        x={midX - 11}
+                        x={midX - labelWidth / 2}
                         y={midY - 8}
-                        width={22}
+                        width={labelWidth}
                         height={16}
                         rx={3}
                         className={cn(
@@ -194,7 +203,7 @@ export function GraphStage({
                           hot ? 'fill-[var(--viz-compare)]' : 'fill-[var(--text-tertiary)]',
                         )}
                       >
-                        {edge.weight}
+                        {label}
                       </text>
                     </g>
                   )}

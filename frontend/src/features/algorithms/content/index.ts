@@ -20,6 +20,32 @@ import {
 import { QUICK_CONTENT } from './quickSort'
 import { SELECTION_CONTENT } from './selectionSort'
 import { STACK_CONTENT } from './stack'
+import {
+  ACTIVITY_SELECTION_CONTENT,
+  AVL_CONTENT,
+  A_STAR_CONTENT,
+  COMBINATION_SUM_CONTENT,
+  EDIT_DISTANCE_CONTENT,
+  FENWICK_CONTENT,
+  FLOYD_CONTENT,
+  HASH_TABLE_CONTENT,
+  HUFFMAN_CONTENT,
+  KMP_CONTENT,
+  KNAPSACK_CONTENT,
+  LCS_CONTENT,
+  LIS_CONTENT,
+  LONGEST_PALINDROME_CONTENT,
+  MANACHER_CONTENT,
+  MATRIX_CHAIN_CONTENT,
+  MAX_FLOW_CONTENT,
+  N_QUEENS_CONTENT,
+  PERMUTATIONS_CONTENT,
+  RABIN_KARP_CONTENT,
+  SEGMENT_TREE_CONTENT,
+  TARJAN_CONTENT,
+  TRIE_CONTENT,
+  UNION_FIND_CONTENT,
+} from './newAlgorithms'
 import type { AlgorithmContent } from './types'
 
 export type { AlgorithmContent, Complexity, ComplexityCurve } from './types'
@@ -52,6 +78,30 @@ export const CONTENT: Record<string, AlgorithmContent> = {
   'linear-search': LINEAR_SEARCH_CONTENT,
   'topological-sort': TOPOLOGICAL_SORT_CONTENT,
   'bellman-ford': BELLMAN_FORD_CONTENT,
+  knapsack: KNAPSACK_CONTENT,
+  lcs: LCS_CONTENT,
+  'edit-distance': EDIT_DISTANCE_CONTENT,
+  lis: LIS_CONTENT,
+  'matrix-chain': MATRIX_CHAIN_CONTENT,
+  'longest-palindrome': LONGEST_PALINDROME_CONTENT,
+  kmp: KMP_CONTENT,
+  'rabin-karp': RABIN_KARP_CONTENT,
+  manacher: MANACHER_CONTENT,
+  permutations: PERMUTATIONS_CONTENT,
+  'n-queens': N_QUEENS_CONTENT,
+  'combination-sum': COMBINATION_SUM_CONTENT,
+  'activity-selection': ACTIVITY_SELECTION_CONTENT,
+  huffman: HUFFMAN_CONTENT,
+  'hash-table': HASH_TABLE_CONTENT,
+  'avl-tree': AVL_CONTENT,
+  trie: TRIE_CONTENT,
+  'segment-tree': SEGMENT_TREE_CONTENT,
+  'fenwick-tree': FENWICK_CONTENT,
+  'union-find': UNION_FIND_CONTENT,
+  'floyd-warshall': FLOYD_CONTENT,
+  'tarjan-scc': TARJAN_CONTENT,
+  'max-flow': MAX_FLOW_CONTENT,
+  'a-star': A_STAR_CONTENT,
 }
 
 export const getContent = (slug: string) => CONTENT[slug]

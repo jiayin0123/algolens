@@ -27,7 +27,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 
 ## 已上线
 
-### 算法库（26 个）
+### 算法库（50 个）
 
 | 分类 | 算法 | 引入的新能力 |
 |---|---|---|
@@ -57,6 +57,12 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 | 图论 | 拓扑排序 | 入度归零顺序，输出序列本身即答案 |
 | 图论 | Bellman-Ford | 负权边 + 反复松弛 V-1 轮 |
 | 分析 | 性能对比 | 三种排序同输入横向对比，操作计数 + 耗时 |
+| 动态规划 | 0/1 背包、LCS、编辑距离、LIS、矩阵连乘、最长回文子串 | 二维 DP 表（MatrixState） |
+| 字符串 | KMP、Rabin-Karp、Manacher | 文本/模式/next 表、滚动哈希、回文半径 |
+| 回溯 | 全排列、N 皇后、组合总和 | 交换与撤销、棋盘回溯、组合路径 |
+| 贪心 | 活动选择、霍夫曼编码 | 按结束时间排序、最小堆建树 |
+| 数据结构 | 哈希表、AVL 树、Trie、线段树、树状数组、并查集 | 表格 / 树 / 节点角标 |
+| 图论 | Floyd-Warshall、Tarjan SCC、最大流、A* | 距离矩阵、DFS 栈、边流量 |
 
 ### 操作系统（调度 + 死锁，一个入口）
 
@@ -204,16 +210,16 @@ switch (step.state.kind) {
 ## 测试
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m pytest   # 2100 项
-cd frontend; node scripts/e2e.mjs                   # 220 项端到端
-             node scripts/audit.mjs                 # 152 项视觉审计
+cd backend;  .\.venv\Scripts\python.exe -m pytest   # 3933 项
+cd frontend; node scripts/e2e.mjs                   # 226 项端到端
+             node scripts/audit.mjs                 # 248 项视觉审计
 ```
 
 | 套件 | 覆盖 |
 |---|---|
-| **pytest 2100** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断、红黑树性质 |
-| **e2e 220** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐、卫星卡升降、红黑树渲染 |
-| **audit 152** | 28 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构、编辑器光标对齐、图的越界与边长、卫星卡不撑破左栏 |
+| **pytest 3933** | I1–I8 协议不变量（对每个算法参数化）、行号完整性、算法性格、API 错误形状、SPA 托管、自定义代码区的死循环/越权/推断、50 个算法结果 |
+| **e2e 226** | 播放/暂停/单步/回退、代码行同步、自定义输入与校验、命令面板、深链接、双主题、编辑器两层对齐、卫星卡升降、红黑树/DP/字符串/AVL/最大流渲染 |
+| **audit 248** | 52 个页面 × 4 档宽度无横向溢出、双主题对比度（WCAG AA）、复杂度图结构、编辑器光标对齐、图的越界与边长、卫星卡不撑破左栏 |
 
 ---
 

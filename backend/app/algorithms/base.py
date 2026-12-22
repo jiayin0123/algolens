@@ -28,6 +28,7 @@ __all__ = [
     "GraphParams",
     "HeapParams",
     "JosephusParams",
+    "PermutationParams",
     "RedBlackParams",
     "SequenceParams",
     "Tracer",
@@ -440,6 +441,12 @@ class RedBlackParams(UniqueSequenceParams):
     """红黑树：建树用 items，建完后再删除 target。"""
 
     target: int = Field(ge=1, le=99, description="要删除的值")
+
+
+class PermutationParams(UniqueSequenceParams):
+    """全排列：值互不相同，规模压到 5 个以内，否则帧数会爆炸。"""
+
+    items: list[int] = Field(min_length=2, max_length=5, description="待排列的一列互不相同的整数")
 
 
 class HeapParams(SequenceParams):
