@@ -1192,6 +1192,31 @@ check(
   '快速排序页有递归延伸入口',
   (await page.locator('[data-next-steps]').innerText()).includes('看递归调用栈'),
 )
+const codeView = page.locator('[data-code-view]')
+check(
+  '算法页有 Python / C++ 切换按钮',
+  (await codeView.getByRole('button', { name: 'Python' }).count()) === 1 &&
+    (await codeView.getByRole('button', { name: 'C++' }).count()) === 1,
+)
+await codeView.getByRole('button', { name: 'C++' }).click()
+await page.waitForTimeout(250)
+const cppView = await codeView.innerText()
+check(
+  '切到 C++ 后显示参考实现',
+  cppView.includes('quick_sort.cpp') && cppView.includes('void quickSort'),
+  cppView.slice(0, 80).replace(/\n/g, ' '),
+)
+check(
+  'C++ 模式标明不参与逐帧执行',
+  cppView.includes('不参与当前逐帧执行') &&
+    (await codeView.getAttribute('data-code-active-line')) === '-1',
+)
+await codeView.getByRole('button', { name: 'Python' }).click()
+await page.waitForTimeout(250)
+check(
+  '切回 Python 恢复行号高亮',
+  !(await codeView.innerText()).includes('quick_sort.cpp'),
+)
 await page.locator('[data-next-steps]').getByRole('link', { name: /去练习场写这题/ }).click()
 await page.waitForTimeout(1800)
 const starterCode = await page.locator('textarea[aria-label="Python 代码编辑区"]').inputValue()

@@ -27,7 +27,7 @@ README 与脚本内都标注了这一点。
 | 套件 | 命令 | 结果 |
 |---|---|---|
 | 后端 | `cd backend; .\.venv\Scripts\python.exe -m pytest` | **4846 passed** |
-| 端到端 | `cd frontend; node scripts/e2e.mjs` | **241/241 passed** |
+| 端到端 | `cd frontend; node scripts/e2e.mjs` | **245/245 passed** |
 | 视觉审计 | `cd frontend; node scripts/audit.mjs` | **296/296 passed** |
 | 类型检查 | `pnpm exec tsc -b` | **0 error** |
 | Lint | `pnpm lint` | **0 warning / 0 error** |
@@ -115,5 +115,5 @@ README 与脚本内都标注了这一点。
 1. **问题**：学生看得懂代码，但不知道哪一行在做什么。
 2. **做法**：Python 跑真实算法，把每一步记成一份完整快照，附上源码行号和变量。
 3. **关键难点**：行号如何不错位 → 五层防御，从 `sys._getframe()` 到测试覆盖率。
-4. **验证**：62 个算法 + 练习场、4846 项后端测试、241 项端到端、296 项视觉审计。
+4. **验证**：62 个算法 + 练习场 + C++ 参考代码、4846 项后端测试、245 项端到端、296 项视觉审计。
 5. **证明抽象成立**：算法从 19 个扩到 62 个、再接入练习场，播放器一行未改。

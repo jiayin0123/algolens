@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/cn'
 import { tokenizePython, type TokenKind } from './tokenizePython'
+import { tokenizeCpp } from './tokenizeCpp'
 
 const MONO_CHAR = 13 * 0.6 // JetBrains Mono 的字宽比约 0.6em
 
@@ -29,6 +30,12 @@ interface CodeViewProps {
   jumpableLines?: Set<number>
   /** 点击某一行。配合 jumpableLines 实现"点代码跳回那一步执行" */
   onLineClick?: (line: number) => void
+  /** 当前展示的语言；默认 Python，保持函数实验室原有调用不变 */
+  language?: 'python' | 'cpp'
+  /** 传入后显示 Python / C++ 切换按钮 */
+  onLanguageChange?: (language: 'python' | 'cpp') => void
+  /** 代码上方的一行说明，例如 C++ 是静态参考实现 */
+  notice?: string
 }
 
 /**
@@ -44,6 +51,9 @@ export function CodeView({
   className,
   jumpableLines,
   onLineClick,
+  language = 'python',
+  onLanguageChange,
+  notice,
 }: CodeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
@@ -94,10 +104,41 @@ export function CodeView({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-line px-3.5 py-2">
-        <span className="font-mono text-[11px] text-ink-3">{filename}</span>
-        <span className="font-mono text-[11px] text-ink-3">Python · 只读</span>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3.5 py-2">
+        <span className="min-w-0 truncate font-mono text-[11px] text-ink-3">{filename}</span>
+        {onLanguageChange ? (
+          <div
+            role="group"
+            aria-label="代码语言"
+            className="flex shrink-0 items-center gap-1"
+          >
+            <span className="mr-1 font-mono text-[11px] text-ink-3">只读</span>
+            {(['python', 'cpp'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={language === item}
+                onClick={() => onLanguageChange(item)}
+                className={cn(
+                  'rounded-[3px] px-1.5 py-0.5 font-mono text-[10.5px] transition-colors',
+                  language === item
+                    ? 'bg-ink text-canvas'
+                    : 'text-ink-3 hover:bg-surface-hover hover:text-ink',
+                )}
+              >
+                {item === 'python' ? 'Python' : 'C++'}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="shrink-0 font-mono text-[11px] text-ink-3">Python · 只读</span>
+        )}
       </div>
+      {notice && (
+        <p className="border-b border-line px-3.5 py-2 text-[11px] leading-relaxed text-ink-3">
+          {notice}
+        </p>
+      )}
 
       <div
         ref={scrollRef}
@@ -155,7 +196,7 @@ export function CodeView({
                     : { lineHeight: '24px' }
                 }
               >
-                {tokenizePython(line).map((token, i) => (
+                {(language === 'cpp' ? tokenizeCpp(line) : tokenizePython(line)).map((token, i) => (
                   <span key={i} className={TOKEN_CLASS[token.kind]}>
                     {token.text}
                   </span>

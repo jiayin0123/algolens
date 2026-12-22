@@ -10,6 +10,7 @@ import { JosephusInputPanel } from '../features/algorithms/JosephusInputPanel'
 import { GraphInputPanel } from '../features/algorithms/GraphInputPanel'
 import { TextInputPanel } from '../features/algorithms/TextInputPanel'
 import { ComplexityChart } from '../features/algorithms/ComplexityChart'
+import { cppCodeFor } from '../features/algorithms/cpp'
 import { decodeItems, decodeTarget, encodeItems, decodeStep, useCopyLink } from '../features/algorithms/shareLink'
 import { makePreset } from '../features/algorithms/presets'
 import { useRun } from '../features/algorithms/useRun'
@@ -81,6 +82,23 @@ export function AlgorithmPage() {
 function AlgorithmView({ content }: { content: AlgorithmContent }) {
   const kind = content.inputKind ?? 'array'
   const extensions = extensionsFor(content.slug)
+  const cppLines = cppCodeFor(content.slug)
+  const [codeLanguage, setCodeLanguage] = useState<'python' | 'cpp'>(() => {
+    try {
+      return window.localStorage.getItem('algolens.codeLanguage') === 'cpp' ? 'cpp' : 'python'
+    } catch {
+      return 'python'
+    }
+  })
+  const changeCodeLanguage = (next: 'python' | 'cpp') => {
+    setCodeLanguage(next)
+    try {
+      window.localStorage.setItem('algolens.codeLanguage', next)
+    } catch {
+      // 隐私模式下 localStorage 可能不可用，切换本身仍然生效
+    }
+  }
+  const showingCpp = codeLanguage === 'cpp' && cppLines !== null
   const isSearch = kind === 'search'
   const targetMode = isSearch || kind === 'tree-target'
   const [searchParams, setSearchParams] = useSearchParams()
@@ -394,14 +412,25 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
               <StepPanel step={step} total={run.total_steps} />
               <CodeView
                 className="min-h-[220px] lg:min-h-0 lg:flex-1"
-                lines={run.code.lines}
-                activeLine={step.code_line}
-                filename={run.filename}
-                jumpableLines={jumpableLines}
-                onLineClick={(line) => {
-                  const index = firstStepOfLine.get(line)
-                  if (index !== undefined) player.jump(index)
-                }}
+                lines={showingCpp ? cppLines : run.code.lines}
+                activeLine={showingCpp ? 0 : step.code_line}
+                filename={showingCpp ? run.filename.replace(/\.py$/, '.cpp') : run.filename}
+                jumpableLines={showingCpp ? undefined : jumpableLines}
+                onLineClick={
+                  showingCpp
+                    ? undefined
+                    : (line) => {
+                        const index = firstStepOfLine.get(line)
+                        if (index !== undefined) player.jump(index)
+                      }
+                }
+                language={showingCpp ? 'cpp' : 'python'}
+                onLanguageChange={changeCodeLanguage}
+                notice={
+                  showingCpp
+                    ? 'C++ 参考实现，不参与当前逐帧执行；切回 Python 看行号高亮。'
+                    : undefined
+                }
               />
             </>
           ) : (
