@@ -53,6 +53,37 @@ const PRINCIPLES = [
   },
 ]
 
+const LEARNING_PATH = [
+  {
+    to: '/algorithms',
+    tag: '学',
+    title: '先看一遍算法',
+    body: '逐帧看状态、代码行和复杂度，先把“为什么这样动”看明白。',
+    action: '进入算法库',
+  },
+  {
+    to: '/playground',
+    tag: '练',
+    title: '自己写一遍',
+    body: '从算法库带入示例输入和练习骨架，改代码、运行、看自己的 trace。',
+    action: '进入练习场',
+  },
+  {
+    to: '/functions',
+    tag: '拆',
+    title: '拆开看运行',
+    body: '调用栈、作用域、对象引用：把程序内部发生的事看清楚。',
+    action: '进入函数实验室',
+  },
+  {
+    to: '/scheduling',
+    tag: '看',
+    title: '看它在系统里怎么跑',
+    body: '进程调度、时间片轮转、死锁：把算法放到操作系统里再看一次。',
+    action: '进入进程管理',
+  },
+] as const
+
 export function HomePage() {
   return (
     <main id="top">
@@ -143,6 +174,46 @@ export function HomePage() {
               这是真实运行的冒泡排序，不是录屏。暂停在任意一步，看柱子、说明与计数如何对齐。
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* ── 学习路径 ───────────────────────────────────────── */}
+      <section className="mt-20 lg:mt-28">
+        <div className="container-page">
+          <p className="text-label uppercase text-ink-3">学习路径</p>
+          <h2 className="mt-3 text-h1 text-ink">看会了，还要自己写出来</h2>
+          <p className="mt-4 max-w-[42em] text-body-lg text-ink-2">
+            前两站是主闭环：算法库 ⇄ 练习场。后两站是往下深挖的支线，把代码和系统接起来。
+          </p>
+          <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {LEARNING_PATH.map((step, index) => (
+              <li key={step.to}>
+                <Link
+                  to={step.to}
+                  className="group flex h-full flex-col rounded-md border border-line bg-surface p-5 transition-[transform,border-color,box-shadow] duration-[var(--dur-base)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-panel"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-data text-ink-3">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="rounded-full bg-canvas-subtle px-2 py-0.5 text-[11px] text-ink-2">
+                      {step.tag}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-h3 text-ink">{step.title}</h3>
+                  <p className="mt-2 flex-1 text-body-sm text-ink-2">{step.body}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-[12px] text-ink-2">
+                    {step.action}
+                    <ArrowRight
+                      size={13}
+                      className="transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

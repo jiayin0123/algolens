@@ -1,4 +1,4 @@
-# 自定义代码区（Playground）
+# 练习场（Playground）
 
 > 状态：已上线 · 入口 `/playground`
 
@@ -239,7 +239,7 @@ def quick_sort(items: list[int], trace: Tracer):   # ← Tracer 在这里有定�
 
 1. SVG 的 `max-height: 100%` 在父容器高度不确定（只有 max-height）时会被浏览器
    直接忽略，图会比卡片高，被 `overflow-hidden` 从顶部裁掉——节点正好在最上面就
-   "看不见了"。所以自定义代码区传 `maxWidth/maxHeight`，由 JS 算死宽高
+   "看不见了"。所以练习场传 `maxWidth/maxHeight`，由 JS 算死宽高
    （算法页不传，保持原来的撑满行为）。
 2. 舞台比算法页窄，同样的尺寸画出来边会拉得很长，所以这里把图限在 600×360。
    审计里加了三条不变量：节点不越出卡片、图不撑满舞台宽度、边长 ≤ 卡片宽的 1/3。

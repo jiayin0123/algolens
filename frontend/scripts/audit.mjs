@@ -75,7 +75,7 @@ const PAGES = [
   { path: '/scheduling/rr', name: '时间片轮转' },
   { path: '/deadlock/classic', name: '死锁' },
   { path: '/deadlock/ordered', name: '统一加锁' },
-  { path: '/playground', name: '自定义代码' },
+  { path: '/playground', name: '练习场' },
 ]
 
 const WIDTHS = [
@@ -446,7 +446,7 @@ for (const theme of ['light', 'dark']) {
   await context.close()
 }
 
-// ── 4.5 自定义代码区：光标对得上、图画得下 ────────────────
+// ── 4.5 练习场：光标对得上、图画得下 ────────────────
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const p = await context.newPage()
@@ -465,7 +465,7 @@ for (const theme of ['light', 'dark']) {
     }
   })
   check(
-    '自定义代码区：光标与字符对齐',
+    '练习场：光标与字符对齐',
     Math.abs(align.pad - align.codeStart) <= 1,
     `内边距 ${align.pad} / 代码起点 ${align.codeStart}`,
   )
@@ -511,17 +511,17 @@ for (const theme of ['light', 'dark']) {
   })
 
   check(
-    '自定义代码区：图的节点完整落在卡片里',
+    '练习场：图的节点完整落在卡片里',
     graph !== null && graph.outside === 0,
     graph ? `节点 ${graph.nodes} / 越界 ${graph.outside}` : '没有找到图',
   )
   check(
-    '自定义代码区：图不撑满舞台宽度',
+    '练习场：图不撑满舞台宽度',
     graph !== null && graph.svgWidth <= graph.cards * 0.85,
     graph ? `图 ${graph.svgWidth} / 卡片 ${graph.cards}` : '',
   )
   check(
-    '自定义代码区：边长不超过卡片宽度的三分之一',
+    '练习场：边长不超过卡片宽度的三分之一',
     graph !== null && graph.longestEdge <= graph.cards / 3,
     graph ? `最长边 ${graph.longestEdge} / 卡片 ${graph.cards}` : '',
   )
@@ -540,7 +540,7 @@ for (const theme of ['light', 'dark']) {
     }
   })
   check(
-    '自定义代码区：卫星卡并列且不撑破左栏',
+    '练习场：卫星卡并列且不撑破左栏',
     satellites.count >= 2 && satellites.overflow <= 1,
     `${satellites.names.join(' / ')} · 溢出 ${satellites.overflow}px`,
   )

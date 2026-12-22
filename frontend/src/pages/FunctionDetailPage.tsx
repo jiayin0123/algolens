@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Check, ArrowLeft, Link2 } from 'lucide-react'
 import { CodeView } from '../features/code/CodeView'
+import { FromAlgorithmBanner, RelatedAlgorithms } from '../features/algorithms/AlgorithmLinks'
 import { CallStackStage } from '../features/functions/CallStackStage'
 import {
   applyFunctionFilter,
@@ -175,6 +176,8 @@ export function FunctionDetailPage() {
         )}
       </header>
 
+      <FromAlgorithmBanner slug={searchParams.get('from')} />
+
       <div className="mt-10 grid items-stretch gap-6 lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_440px]">
         <div className="space-y-3 lg:sticky lg:top-[84px] lg:self-start">
           {run && step ? (
@@ -289,6 +292,8 @@ export function FunctionDetailPage() {
           </Link>
         </div>
       </section>
+
+      <RelatedAlgorithms to={`/functions/${slug}`} heading="用到这个概念的算法" />
     </main>
   )
 }

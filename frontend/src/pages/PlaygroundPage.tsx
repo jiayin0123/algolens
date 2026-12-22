@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Play } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { FromAlgorithmBanner } from '../features/algorithms/AlgorithmLinks'
+import { practiceStarter } from '../features/algorithms/practiceStarter'
 import { CodeEditor } from '../features/playground/CodeEditor'
 import { PlaygroundStage } from '../features/playground/PlaygroundStage'
 import { SatelliteCard } from '../features/playground/SatelliteCard'
@@ -8,15 +11,13 @@ import { usePlayground } from '../features/playground/usePlayground'
 import { PlaybackBar } from '../features/player/PlaybackBar'
 import { usePlayer } from '../features/player/usePlayer'
 import { cn } from '../lib/cn'
-import {
-  DEFAULT_CODE,
-  type PlaygroundError,
-  type PlaygroundResponse,
-  type PlaygroundStep,
-} from '../types/playground'
+import { type PlaygroundError, type PlaygroundResponse, type PlaygroundStep } from '../types/playground'
 
 export function PlaygroundPage() {
-  const [code, setCode] = useState(DEFAULT_CODE)
+  const [searchParams] = useSearchParams()
+  const fromSlug = searchParams.get('from')
+  const initialCode = useMemo(() => practiceStarter(fromSlug), [fromSlug])
+  const [code, setCode] = useState(initialCode)
   const { data, error: transportError, loading, run } = usePlayground()
 
   const steps = useMemo(() => data?.steps ?? [], [data])
@@ -50,8 +51,8 @@ export function PlaygroundPage() {
   useEffect(() => {
     if (booted.current) return
     booted.current = true
-    void run(DEFAULT_CODE)
-  }, [run])
+    void run(initialCode)
+  }, [run, initialCode])
 
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -141,19 +142,19 @@ export function PlaygroundPage() {
       <nav aria-label="面包屑" className="flex items-center gap-2 pt-6 text-body-sm text-ink-3">
         <span>工具</span>
         <span aria-hidden>/</span>
-        <span className="text-ink-2">自定义代码区</span>
+        <span className="text-ink-2">练习场</span>
       </nav>
 
       <header className="mt-4 max-w-[54em]">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">
-            自定义代码区
+            练习场
           </h1>
           <span className="font-mono text-data text-ink-3">Playground</span>
         </div>
         <p className="mt-3 max-w-[44em] text-body text-ink-2">
-          写你自己的 Python，运行后按帧回放：代码高亮、数据图、输出三者始终停在同一行。
-          没有事先写好的解说词——每一步发生什么，由你在图上直接看见。
+          从算法库带入一个可运行的练习骨架，改代码、改输入、再运行；也可以完全自由地写 Python。
+          代码高亮、数据图、输出三者始终停在同一行——每一步发生什么，由你在图上直接看见。
         </p>
         <p className="mt-2 max-w-[44em] text-[12px] leading-relaxed text-ink-3">
           列表画柱状图，二维表画矩阵，字典的邻接表画图，带 left/right 或 children 的对象画树，
@@ -168,6 +169,11 @@ export function PlaygroundPage() {
           会翻译成同样的高亮。只有函数定义、没有调用时，会自动拿一列数据跑一次。
         </p>
       </header>
+
+      <FromAlgorithmBanner
+        slug={fromSlug}
+        note="· 已带入示例输入和 TODO 练习骨架，写完后可以回去对照原版"
+      />
 
       <div
         data-work-area

@@ -7,7 +7,7 @@ import { LogoMark } from './LogoMark'
 
 const NAV = [
   { to: '/algorithms', label: '算法库', matches: ['/algorithms'] },
-  { to: '/playground', label: '自定义代码', matches: ['/playground'] },
+  { to: '/playground', label: '练习场', matches: ['/playground'] },
   { to: '/functions', label: '函数实验室', matches: ['/functions'] },
   // 调度和死锁同属进程管理，合并成一个入口，避免顶级导航越挂越多
   { to: '/scheduling', label: '进程管理', matches: ['/scheduling', '/deadlock'] },

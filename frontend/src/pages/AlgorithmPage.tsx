@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Link2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react'
 import { AnalysisPage } from './AnalysisPage'
 import { DifficultyBadge } from '../components/ui/DifficultyBadge'
 import { CodeView } from '../features/code/CodeView'
@@ -14,6 +14,7 @@ import { decodeItems, decodeTarget, encodeItems, decodeStep, useCopyLink } from 
 import { makePreset } from '../features/algorithms/presets'
 import { useRun } from '../features/algorithms/useRun'
 import { getContent, type AlgorithmContent } from '../features/algorithms/content'
+import { extensionsFor } from '../features/algorithms/extensions'
 import { DEFAULT_INPUT } from '../features/algorithms/data/bubbleSort'
 
 const DEFAULT_TARGET = 42
@@ -79,6 +80,7 @@ export function AlgorithmPage() {
 
 function AlgorithmView({ content }: { content: AlgorithmContent }) {
   const kind = content.inputKind ?? 'array'
+  const extensions = extensionsFor(content.slug)
   const isSearch = kind === 'search'
   const targetMode = isSearch || kind === 'tree-target'
   const [searchParams, setSearchParams] = useSearchParams()
@@ -323,10 +325,10 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
             链接里带着当前输入，发给别人能直接复现
           </span>
           <Link
-            to="/playground"
+            to={`/playground?from=${content.slug}`}
             className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1.5 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
           >
-            想改代码？去自定义代码区
+            去练习场写这题
           </Link>
         </div>
       </header>
@@ -538,10 +540,51 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
         </div>
       </section>
 
-      {/* 继续浏览 */}
-      <section className="mt-16 max-w-[1200px] border-t border-line pt-12">
-        <p className="text-label uppercase text-ink-3">继续</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+      {/* 下一步：主线是去练习场；函数实验室和进程管理是可选的延伸 */}
+      <section data-next-steps className="mt-16 max-w-[1200px] border-t border-line pt-12">
+        <p className="text-label uppercase text-ink-3">下一步</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <Link
+            to={`/playground?from=${content.slug}`}
+            className="group rounded-md border border-ink bg-ink p-5 text-canvas transition-transform duration-200 hover:-translate-y-0.5"
+          >
+            <span className="font-mono text-[10px] tracking-wide text-canvas/70">练习场</span>
+            <h3 className="mt-2 flex items-center gap-2 text-h3 text-canvas">
+              去练习场写这题
+              <ArrowRight
+                size={15}
+                className="transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </h3>
+            <p className="mt-2 max-w-[34em] text-body-sm text-canvas/80">
+              已带入「{content.title}」的示例输入和 TODO 练习骨架，改完直接运行。
+            </p>
+          </Link>
+
+          {extensions.map((extension) => (
+            <Link
+              key={extension.to}
+              to={`${extension.to}?from=${content.slug}`}
+              className="group rounded-md border border-line bg-surface p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong"
+            >
+              <span className="font-mono text-[10px] tracking-wide text-ink-3">
+                {extension.kind === 'function' ? '函数实验室' : '进程管理'}
+              </span>
+              <h3 className="mt-2 flex items-center gap-2 text-h3 text-ink">
+                {extension.label}
+                <ArrowRight
+                  size={15}
+                  className="text-ink-3 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </h3>
+              <p className="mt-2 max-w-[34em] text-body-sm text-ink-2">{extension.hint}</p>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             to="/algorithms"
             className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface px-4 py-2 text-body-sm text-ink transition-colors hover:border-line-strong"
@@ -549,7 +592,10 @@ function AlgorithmView({ content }: { content: AlgorithmContent }) {
             <ArrowLeft size={14} /> 返回算法库
           </Link>
           <span className="text-body-sm text-ink-3">
-            当前已上线 {CATALOG.filter((item) => item.available).length} / {CATALOG.length} 个算法
+            主线是「算法库 ⇄ 练习场」；函数实验室和进程管理是往下深挖的支线
+          </span>
+          <span className="text-body-sm text-ink-3">
+            已上线 {CATALOG.filter((item) => item.available).length} / {CATALOG.length} 个
           </span>
         </div>
       </section>

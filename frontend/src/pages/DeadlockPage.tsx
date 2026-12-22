@@ -1,6 +1,7 @@
-﻿import { useEffect, useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { FromAlgorithmBanner, RelatedAlgorithms } from '../features/algorithms/AlgorithmLinks'
 import { DeadlockStage } from '../features/deadlock/DeadlockStage'
 import { useDeadlockDemos, useDeadlockRun } from '../features/deadlock/useDeadlock'
 import { PlaybackBar } from '../features/player/PlaybackBar'
@@ -19,6 +20,7 @@ const EVENT_TONE: Record<DeadlockEvent, string> = {
 
 export function DeadlockPage() {
   const { slug = 'classic' } = useParams()
+  const [searchParams] = useSearchParams()
   const demos = useDeadlockDemos()
   const { data: run, error, loading, retry } = useDeadlockRun(slug)
 
@@ -83,6 +85,8 @@ export function DeadlockPage() {
           下面是两个对照演示：交叉加锁会死锁，统一加锁顺序不会。
         </p>
       </header>
+
+      <FromAlgorithmBanner slug={searchParams.get('from')} />
 
       {/* 演示切换 */}
       <div className="mt-7 flex flex-wrap items-center gap-1.5">
@@ -247,6 +251,8 @@ export function DeadlockPage() {
           </Link>
         </div>
       </section>
+
+      <RelatedAlgorithms to="/deadlock" />
     </main>
   )
 }

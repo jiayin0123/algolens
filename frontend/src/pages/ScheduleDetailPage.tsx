@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { FromAlgorithmBanner, RelatedAlgorithms } from '../features/algorithms/AlgorithmLinks'
 import { GanttChart } from '../features/scheduling/GanttChart'
 import { ProcessBoard } from '../features/scheduling/ProcessBoard'
 import { ProcessTableInput } from '../features/scheduling/ProcessTableInput'
@@ -27,6 +28,7 @@ const EVENT_TONE: Record<string, string> = {
 
 export function ScheduleDetailPage() {
   const { algo = 'fcfs' } = useParams()
+  const [searchParams] = useSearchParams()
   const [processes, setProcesses] = useState<ProcessSpec[]>(DEFAULT_PROCESSES)
   const [quantum, setQuantum] = useState(2)
 
@@ -104,6 +106,8 @@ export function ScheduleDetailPage() {
         </div>
         {meta && <p className="mt-5 max-w-[36em] text-body-lg text-ink-2">{meta.description}</p>}
       </header>
+
+      <FromAlgorithmBanner slug={searchParams.get('from')} />
 
       {/* 算法切换 */}
       <div className="mt-7 flex flex-wrap items-center gap-1.5">
@@ -222,6 +226,8 @@ export function ScheduleDetailPage() {
           </div>
         </section>
       )}
+
+      <RelatedAlgorithms to={`/scheduling/${algo}`} />
     </main>
   )
 }

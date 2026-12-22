@@ -603,7 +603,7 @@ const navLabels = await page.evaluate(() =>
 check(
   '导航是四个入口（死锁不占顶级）',
   navLabels.length === 4 &&
-    navLabels.join('/') === '算法库/自定义代码/函数实验室/进程管理' &&
+    navLabels.join('/') === '算法库/练习场/函数实验室/进程管理' &&
     !navLabels.includes('死锁'),
   navLabels.join(' / '),
 )
@@ -996,13 +996,13 @@ await page.getByRole('button', { name: /亮色主题/ }).click()
 const theme = await page.evaluate(() => document.documentElement.dataset.theme)
 check('主题切换', theme === 'dark', theme)
 
-// ── 自定义代码区 ──────────────────────────────────────────
+// ── 练习场 ──────────────────────────────────────────
 await page.goto(`${BASE}/playground`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1600)
 
 const pgOutput = () => page.locator('[data-output] pre').textContent().catch(() => '')
 check(
-  '自定义代码区：默认代码自动执行并显示输出',
+  '练习场：默认代码自动执行并显示输出',
   (await pgOutput()).includes('hello AlgoLens'),
   (await pgOutput()).slice(0, 40),
 )
@@ -1020,7 +1020,7 @@ await page.getByRole('button', { name: '运行' }).click()
 await page.waitForTimeout(1800)
 
 check(
-  '自定义代码区：列表被识别成数组舞台',
+  '练习场：列表被识别成数组舞台',
   (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'array',
 )
 
@@ -1036,7 +1036,7 @@ const pgAlign = await page.evaluate(() => {
   }
 })
 check(
-  '自定义代码区：编辑器两层高度一致',
+  '练习场：编辑器两层高度一致',
   Math.abs(pgAlign.scroll - pgAlign.layer) <= 6,
   `${pgAlign.scroll} vs ${pgAlign.layer}`,
 )
@@ -1044,33 +1044,33 @@ check(
 const pgBox = await editor.boundingBox()
 await page.mouse.click(pgBox.x + 200, pgBox.y + pgAlign.line * 2 + pgAlign.line / 2 + pgAlign.pad)
 const pgCaretLine = await editor.evaluate((el) => el.value.slice(0, el.selectionStart).split('\n').length)
-check('自定义代码区：点击第 3 行光标落在第 3 行', pgCaretLine === 3, `第 ${pgCaretLine} 行`)
+check('练习场：点击第 3 行光标落在第 3 行', pgCaretLine === 3, `第 ${pgCaretLine} 行`)
 
 check(
-  '自定义代码区：变量面板显示 xs',
+  '练习场：变量面板显示 xs',
   (await page.locator('[data-variable-chips]').textContent().catch(() => '')).includes('xs'),
 )
 
 await page.locator('h1').click()
 await page.keyboard.press('End')
 await page.waitForTimeout(200)
-check('自定义代码区：最后一帧可见输出', (await pgOutput()).includes('[1, 2, 3]'), (await pgOutput()).slice(0, 30))
+check('练习场：最后一帧可见输出', (await pgOutput()).includes('[1, 2, 3]'), (await pgOutput()).slice(0, 30))
 
 await editor.fill('def f(:\n    pass\n')
 await page.getByRole('button', { name: '运行' }).click()
 await page.waitForTimeout(1400)
 const pgError = await page.locator('[data-playground-error]').textContent().catch(() => '')
-check('自定义代码区：语法错误标出行号', /SyntaxError/.test(pgError) && /第 1 行/.test(pgError), pgError.slice(0, 40))
+check('练习场：语法错误标出行号', /SyntaxError/.test(pgError) && /第 1 行/.test(pgError), pgError.slice(0, 40))
 
 await editor.fill('i = 0\nwhile True:\n    i += 1\n')
 await page.getByRole('button', { name: '运行' }).click()
 await page.waitForTimeout(3500)
 check(
-  '自定义代码区：死循环被截断而不是卡死',
+  '练习场：死循环被截断而不是卡死',
   (await page.locator('text=步数用尽').count()) > 0,
 )
 
-// ── 自定义代码区：多视图 ──────────────────────────────────
+// ── 练习场：多视图 ──────────────────────────────────
 await page.getByRole('button', { name: '图的遍历' }).click()
 await page.waitForTimeout(2200)
 await page.locator('h1').click()
@@ -1081,7 +1081,7 @@ const pgSatellites = await page
   .locator('[data-satellite]')
   .evaluateAll((els) => els.map((el) => el.getAttribute('data-satellite')))
 check(
-  '自定义代码区：主舞台之外并列队列与集合',
+  '练习场：主舞台之外并列队列与集合',
   pgSatellites.includes('queue') && pgSatellites.includes('seen'),
   pgSatellites.join(' / '),
 )
@@ -1089,14 +1089,14 @@ check(
 await page.locator('[data-satellite="queue"]').click()
 await page.waitForTimeout(400)
 check(
-  '自定义代码区：点卫星卡换成主舞台',
+  '练习场：点卫星卡换成主舞台',
   (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'queue',
 )
 
 await page.getByRole('button', { name: /正在看 queue/ }).click()
 await page.waitForTimeout(300)
 check(
-  '自定义代码区：再点一下还原',
+  '练习场：再点一下还原',
   (await page.locator('[data-playground-stage]').getAttribute('data-playground-stage')) === 'graph',
 )
 
@@ -1115,7 +1115,7 @@ await page.locator('h1').click()
 await page.keyboard.press('End')
 await page.waitForTimeout(300)
 check(
-  '自定义代码区：N 叉树画出全部节点',
+  '练习场：N 叉树画出全部节点',
   (await page.locator('[data-tree-node]').count()) === 4,
   String(await page.locator('[data-tree-node]').count()),
 )
@@ -1154,7 +1154,7 @@ await page.waitForTimeout(2500)
 
 const autoCallNote = await page.locator('[data-auto-call]').textContent().catch(() => '')
 check(
-  '自定义代码区：粘贴算法源码后自动调用',
+  '练习场：粘贴算法源码后自动调用',
   /已自动执行 quick_sort/.test(autoCallNote ?? ''),
   (autoCallNote ?? '').slice(0, 36),
 )
@@ -1165,14 +1165,14 @@ await page.waitForTimeout(400)
 const sortedBars = await page.evaluate(() =>
   [...document.querySelectorAll('[data-bar]')].map((el) => el.textContent.trim()).join(','),
 )
-check('自定义代码区：粘贴的源码跑出排序结果', sortedBars === '1,2,5,5,6,9', sortedBars)
+check('练习场：粘贴的源码跑出排序结果', sortedBars === '1,2,5,5,6,9', sortedBars)
 
 // 改了代码却没运行：必须明说"图上还是上一次的帧"，否则用户以为坏了
 await editor.fill('xs = [9, 8, 7]\nprint(xs)\n')
 await page.waitForTimeout(300)
 const staleBar = await page.locator('[data-run-state]').textContent().catch(() => '')
 check(
-  '自定义代码区：改代码未运行时有提示',
+  '练习场：改代码未运行时有提示',
   /代码已修改/.test(staleBar ?? '') && (await page.locator('[data-stage-wrapper]').getAttribute('data-stale')) === 'true',
   staleBar?.slice(0, 40) ?? '没有提示条',
 )
@@ -1180,8 +1180,62 @@ check(
 await page.getByRole('button', { name: '重新执行' }).click()
 await page.waitForTimeout(1800)
 check(
-  '自定义代码区：重新执行后提示消失',
+  '练习场：重新执行后提示消失',
   (await page.locator('[data-run-state]').count()) === 0,
+)
+
+// ── 算法库 → 练习场 / 函数实验室 / 进程管理 ─────────────
+await page.goto(`${BASE}/algorithms/quick-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+check('算法详情页有下一步区域', (await page.locator('[data-next-steps]').count()) === 1)
+check(
+  '快速排序页有递归延伸入口',
+  (await page.locator('[data-next-steps]').innerText()).includes('看递归调用栈'),
+)
+await page.locator('[data-next-steps]').getByRole('link', { name: /去练习场写这题/ }).click()
+await page.waitForTimeout(1800)
+const starterCode = await page.locator('textarea[aria-label="Python 代码编辑区"]').inputValue()
+check(
+  '练习场带入了算法名和练习骨架',
+  starterCode.includes('# 练习：快速排序') && starterCode.includes('TODO'),
+  starterCode.slice(0, 30),
+)
+check(
+  '练习场显示来自算法库',
+  (await page.locator('[data-from-algorithm]').innerText()).includes('快速排序'),
+)
+
+await page.goto(`${BASE}/algorithms/queue`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+check(
+  '队列页有进程管理延伸入口',
+  (await page.locator('[data-next-steps]').innerText()).includes('看时间片轮转'),
+)
+await page.locator('[data-next-steps]').getByRole('link', { name: /看时间片轮转/ }).click()
+await page.waitForTimeout(1800)
+check(
+  '队列可跳到时间片轮转并带上来源',
+  page.url().includes('/scheduling/rr') && page.url().includes('from=queue'),
+  page.url(),
+)
+check(
+  '时间片轮转页显示来自算法库',
+  (await page.locator('[data-from-algorithm]').innerText()).includes('队列'),
+)
+check(
+  '时间片轮转页有回链到队列',
+  (await page.locator('[data-related-algorithms]').innerText()).includes('队列'),
+)
+
+await page.goto(`${BASE}/functions/factorial?from=quick-sort`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+check(
+  '函数实验室显示来自算法库',
+  (await page.locator('[data-from-algorithm]').innerText()).includes('快速排序'),
+)
+check(
+  '函数实验室有相关算法回链',
+  (await page.locator('[data-related-algorithms]').innerText()).includes('快速排序'),
 )
 
 // ── 手机端导航菜单 ───────────────────────────────────────
@@ -1202,15 +1256,15 @@ await mobilePage.waitForTimeout(300)
 const mobileNav = await mobilePage.getByRole('navigation', { name: '移动端主导航' }).innerText()
 check(
   '手机端导航展开后能看到四个入口',
-  ['算法库', '自定义代码', '函数实验室', '进程管理'].every((label) => mobileNav.includes(label)),
+  ['算法库', '练习场', '函数实验室', '进程管理'].every((label) => mobileNav.includes(label)),
   mobileNav.replace(/\s+/g, ' ').slice(0, 60),
 )
 await mobilePage
   .getByRole('navigation', { name: '移动端主导航' })
-  .getByRole('link', { name: '自定义代码' })
+  .getByRole('link', { name: '练习场' })
   .click()
 await mobilePage.waitForTimeout(900)
-check('手机端导航可以跳到自定义代码区', mobilePage.url().endsWith('/playground'), mobilePage.url())
+check('手机端导航可以跳到练习场', mobilePage.url().endsWith('/playground'), mobilePage.url())
 await mobileContext.close()
 
 await browser.close()
