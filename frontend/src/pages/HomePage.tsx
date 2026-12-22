@@ -178,7 +178,7 @@ export function HomePage() {
       </section>
 
       {/* ── 学习路径 ───────────────────────────────────────── */}
-      <section className="mt-20 lg:mt-28">
+      <section id="learning-path" className="mt-20 scroll-mt-24 lg:mt-28">
         <div className="container-page">
           <p className="text-label uppercase text-ink-3">学习路径</p>
           <h2 className="mt-3 text-h1 text-ink">看会了，还要自己写出来</h2>
