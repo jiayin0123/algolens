@@ -1174,6 +1174,35 @@ check(
   (await page.locator('[data-run-state]').count()) === 0,
 )
 
+// ── 手机端导航菜单 ───────────────────────────────────────
+const mobileContext = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+})
+const mobilePage = await mobileContext.newPage()
+await mobilePage.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+await mobilePage.waitForTimeout(900)
+check(
+  '手机端有主导航菜单按钮',
+  (await mobilePage.getByRole('button', { name: '打开主导航' }).count()) === 1,
+)
+await mobilePage.getByRole('button', { name: '打开主导航' }).click()
+await mobilePage.waitForTimeout(300)
+const mobileNav = await mobilePage.getByRole('navigation', { name: '移动端主导航' }).innerText()
+check(
+  '手机端导航展开后能看到四个入口',
+  ['算法库', '自定义代码', '函数实验室', '进程管理'].every((label) => mobileNav.includes(label)),
+  mobileNav.replace(/\s+/g, ' ').slice(0, 60),
+)
+await mobilePage
+  .getByRole('navigation', { name: '移动端主导航' })
+  .getByRole('link', { name: '自定义代码' })
+  .click()
+await mobilePage.waitForTimeout(900)
+check('手机端导航可以跳到自定义代码区', mobilePage.url().endsWith('/playground'), mobilePage.url())
+await mobileContext.close()
+
 await browser.close()
 
 let failed = 0

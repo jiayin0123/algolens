@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Menu, Search, X } from 'lucide-react'
 import { ThemeToggle } from '../../features/theme/ThemeToggle'
 import { cn } from '../../lib/cn'
 import { LogoMark } from './LogoMark'
@@ -20,6 +21,7 @@ export function SiteHeader({
   onPreloadSearch?: () => void
 }) {
   const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/80 backdrop-blur-md">
@@ -27,6 +29,7 @@ export function SiteHeader({
         <div className="flex items-center gap-9">
           <Link
             to="/"
+            onClick={() => setMenuOpen(false)}
             className="flex items-center gap-2.5 rounded-sm text-ink"
             aria-label="AlgoLens 首页"
           >
@@ -34,7 +37,7 @@ export function SiteHeader({
             <span className="text-[15px] font-semibold tracking-[-0.015em]">AlgoLens</span>
           </Link>
 
-          <nav className="hidden items-center gap-0.5 sm:flex" aria-label="主导航">
+          <nav className="hidden items-center gap-0.5 md:flex" aria-label="主导航">
             {NAV.map((item) => {
               const active = item.matches.some((prefix) => pathname.startsWith(prefix))
               return (
@@ -70,8 +73,47 @@ export function SiteHeader({
             </kbd>
           </button>
           <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? '关闭主导航' : '打开主导航'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            className="inline-flex size-8 items-center justify-center rounded-sm border border-line text-ink-3 transition-colors hover:border-line-strong hover:text-ink md:hidden"
+          >
+            {menuOpen ? <X size={15} aria-hidden /> : <Menu size={15} aria-hidden />}
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <nav
+          id="mobile-nav"
+          aria-label="移动端主导航"
+          className="border-t border-line bg-canvas/95 md:hidden"
+        >
+          <div className="container-page grid gap-1 py-3">
+            {NAV.map((item) => {
+              const active = item.matches.some((prefix) => pathname.startsWith(prefix))
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center justify-between rounded-sm px-3 py-2.5 text-body-sm transition-colors',
+                    active ? 'bg-surface text-ink' : 'text-ink-2 hover:bg-surface-hover hover:text-ink',
+                  )}
+                >
+                  {item.label}
+                  {active && <span className="size-1.5 rounded-full bg-accent" aria-hidden />}
+                </Link>
+              )
+            })}
+          </div>
+        </nav>
+      )}
     </header>
   )
 }
