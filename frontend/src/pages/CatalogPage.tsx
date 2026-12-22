@@ -1,8 +1,16 @@
-﻿import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { DifficultyBadge } from '../components/ui/DifficultyBadge'
-import { CATALOG, CATEGORIES, type CatalogItem, type CategoryId } from '../features/algorithms/catalog'
+import {
+  CATALOG,
+  CATEGORIES,
+  categoryOf,
+  subcategoriesFor,
+  subcategoryName,
+  type CatalogItem,
+  type CategoryId,
+} from '../features/algorithms/catalog'
 import { cn } from '../lib/cn'
 
 type Filter = CategoryId | 'all'
@@ -13,16 +21,24 @@ const isValidCategory = (value: string | null): value is CategoryId =>
 export function CatalogPage() {
   const [searchParams] = useSearchParams()
   const initial = searchParams.get('category')
+  const initialFilter: Filter = isValidCategory(initial) ? initial : 'all'
+  const initialSub = searchParams.get('sub')
   const [query, setQuery] = useState('')
   // 支持 /algorithms?category=sorting 深链接（命令面板的分类结果就靠它）
-  const [filter, setFilter] = useState<Filter>(
-    isValidCategory(initial) ? initial : 'all',
+  const [filter, setFilter] = useState<Filter>(initialFilter)
+  const [subcategory, setSubcategory] = useState<string>(
+    initialFilter !== 'all' &&
+      initialSub &&
+      subcategoriesFor(initialFilter).some((item) => item.id === initialSub)
+      ? initialSub
+      : 'all',
   )
 
   const results = useMemo(() => {
     const keyword = query.trim().toLowerCase()
     return CATALOG.filter((item) => {
       if (filter !== 'all' && item.category !== filter) return false
+      if (subcategory !== 'all' && item.subcategory !== subcategory) return false
       if (!keyword) return true
       return (
         item.name.includes(keyword) ||
@@ -30,7 +46,7 @@ export function CatalogPage() {
         item.summary.includes(keyword)
       )
     })
-  }, [query, filter])
+  }, [query, filter, subcategory])
 
   const availableCount = CATALOG.filter((item) => item.available).length
 
@@ -46,18 +62,27 @@ export function CatalogPage() {
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          <FilterChip active={filter === 'all'} onClick={() => setFilter('all')}>
+          <FilterChip
+            active={filter === 'all'}
+            onClick={() => {
+              setFilter('all')
+              setSubcategory('all')
+            }}
+          >
             全部
             <span className="ml-1.5 tabular font-mono text-[11px] opacity-60">{CATALOG.length}</span>
           </FilterChip>
           {CATEGORIES.map((category) => {
             const count = CATALOG.filter((item) => item.category === category.id).length
             return (
-              <FilterChip
-                key={category.id}
-                active={filter === category.id}
-                onClick={() => setFilter(category.id)}
-              >
+            <FilterChip
+              key={category.id}
+              active={filter === category.id}
+              onClick={() => {
+                setFilter(category.id)
+                setSubcategory('all')
+              }}
+            >
                 {category.name}
                 <span className="ml-1.5 tabular font-mono text-[11px] opacity-60">{count}</span>
               </FilterChip>
@@ -78,6 +103,33 @@ export function CatalogPage() {
         </label>
       </div>
 
+      {filter !== 'all' && subcategoriesFor(filter).length > 1 && (
+        <div
+          data-subcategory-filter
+          className="mt-3 flex flex-wrap items-center gap-1.5"
+        >
+          <span className="font-mono text-[10px] tracking-wide text-ink-3">专题</span>
+          <FilterChip active={subcategory === 'all'} onClick={() => setSubcategory('all')}>
+            全部专题
+          </FilterChip>
+          {subcategoriesFor(filter).map((sub) => {
+            const count = CATALOG.filter(
+              (item) => item.category === filter && item.subcategory === sub.id,
+            ).length
+            return (
+              <FilterChip
+                key={sub.id}
+                active={subcategory === sub.id}
+                onClick={() => setSubcategory(sub.id)}
+              >
+                {sub.name}
+                <span className="ml-1.5 tabular font-mono text-[11px] opacity-60">{count}</span>
+              </FilterChip>
+            )
+          })}
+        </div>
+      )}
+
       {results.length > 0 ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {results.map((item) => (
@@ -93,6 +145,7 @@ export function CatalogPage() {
             onClick={() => {
               setQuery('')
               setFilter('all')
+              setSubcategory('all')
             }}
             className="mt-5 rounded-sm border border-line px-3.5 py-1.5 text-body-sm text-ink transition-colors hover:border-line-strong"
           >
@@ -137,6 +190,11 @@ function AlgorithmCard({ item }: { item: CatalogItem }) {
         <div className="min-w-0">
           <h2 className="text-h3 text-ink">{item.name}</h2>
           <p className="mt-0.5 truncate font-mono text-[11px] text-ink-3">{item.en}</p>
+          {item.subcategory && (
+            <span className="mt-1 inline-block rounded-full bg-canvas-subtle px-2 py-0.5 text-[10px] text-ink-3">
+              {categoryOf(item.category).name} · {subcategoryName(item.category, item.subcategory)}
+            </span>
+          )}
         </div>
         <DifficultyBadge level={item.difficulty} />
       </div>

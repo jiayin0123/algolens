@@ -46,6 +46,20 @@ import {
   TRIE_CONTENT,
   UNION_FIND_CONTENT,
 } from './newAlgorithms'
+import {
+  BIPARTITE_MATCHING_CONTENT,
+  CLIMBING_STAIRS_CONTENT,
+  COIN_CHANGE_CONTENT,
+  GENERATE_PARENTHESES_CONTENT,
+  HOUSE_ROBBER_CONTENT,
+  ISLANDS_CONTENT,
+  LONGEST_UNIQUE_SUBSTRING_CONTENT,
+  LRU_CACHE_CONTENT,
+  MAX_SUBARRAY_CONTENT,
+  SLIDING_WINDOW_MAX_CONTENT,
+  SUBSETS_CONTENT,
+  UNIQUE_PATHS_CONTENT,
+} from './leetcode'
 import type { AlgorithmContent } from './types'
 
 export type { AlgorithmContent, Complexity, ComplexityCurve } from './types'
@@ -102,6 +116,18 @@ export const CONTENT: Record<string, AlgorithmContent> = {
   'tarjan-scc': TARJAN_CONTENT,
   'max-flow': MAX_FLOW_CONTENT,
   'a-star': A_STAR_CONTENT,
+  'bipartite-matching': BIPARTITE_MATCHING_CONTENT,
+  islands: ISLANDS_CONTENT,
+  'sliding-window-max': SLIDING_WINDOW_MAX_CONTENT,
+  'longest-unique-substring': LONGEST_UNIQUE_SUBSTRING_CONTENT,
+  'max-subarray': MAX_SUBARRAY_CONTENT,
+  'climbing-stairs': CLIMBING_STAIRS_CONTENT,
+  'house-robber': HOUSE_ROBBER_CONTENT,
+  'coin-change': COIN_CHANGE_CONTENT,
+  'unique-paths': UNIQUE_PATHS_CONTENT,
+  subsets: SUBSETS_CONTENT,
+  'generate-parentheses': GENERATE_PARENTHESES_CONTENT,
+  'lru-cache': LRU_CACHE_CONTENT,
 }
 
 export const getContent = (slug: string) => CONTENT[slug]

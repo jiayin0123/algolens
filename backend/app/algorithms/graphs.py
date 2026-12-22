@@ -286,6 +286,22 @@ class GraphTracer(TraceCore):
             dict(variables),
         )
 
+    def set_tree(
+        self,
+        edges: list[str],
+        description: str | None = None,
+        **variables: Any,
+    ) -> None:
+        """直接替换当前高亮的边集合（二分图匹配会整体更新匹配边）。"""
+        self.tree = list(edges)
+        self._emit(
+            EventType.WRITE,
+            self._here(),
+            description or f"当前选中的边：{', '.join(self.tree) or '无'}",
+            [Highlight(target=f"edge:{edge}", kind=HighlightKind.PATH) for edge in self.tree],
+            dict(variables),
+        )
+
     def set_component(
         self, node_id: str, root: str, description: str | None = None
     ) -> None:

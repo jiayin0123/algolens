@@ -1,6 +1,7 @@
 export type CategoryId =
   | 'sorting'
   | 'searching'
+  | 'array'
   | 'data-structures'
   | 'graphs'
   | 'dp'
@@ -10,22 +11,116 @@ export type CategoryId =
   | 'analysis'
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
 
+export interface Subcategory {
+  id: string
+  name: string
+}
+
 export interface Category {
   id: CategoryId
   name: string
   en: string
+  subcategories: Subcategory[]
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'sorting', name: '排序', en: 'Sorting' },
-  { id: 'searching', name: '查找', en: 'Searching' },
-  { id: 'data-structures', name: '数据结构', en: 'Data Structures' },
-  { id: 'graphs', name: '图论', en: 'Graphs' },
-  { id: 'dp', name: '动态规划', en: 'Dynamic Programming' },
-  { id: 'strings', name: '字符串', en: 'Strings' },
-  { id: 'backtracking', name: '回溯', en: 'Backtracking' },
-  { id: 'greedy', name: '贪心', en: 'Greedy' },
-  { id: 'analysis', name: '算法分析', en: 'Analysis' },
+  {
+    id: 'sorting',
+    name: '排序',
+    en: 'Sorting',
+    subcategories: [
+      { id: 'basic', name: '基础排序' },
+      { id: 'advanced', name: '高级排序' },
+    ],
+  },
+  {
+    id: 'searching',
+    name: '查找',
+    en: 'Searching',
+    subcategories: [
+      { id: 'linear', name: '线性查找' },
+      { id: 'binary', name: '二分查找' },
+    ],
+  },
+  {
+    id: 'array',
+    name: '数组与技巧',
+    en: 'Arrays & Patterns',
+    subcategories: [
+      { id: 'sliding-window', name: '滑动窗口' },
+      { id: 'subarray', name: '子数组与累积和' },
+    ],
+  },
+  {
+    id: 'data-structures',
+    name: '数据结构',
+    en: 'Data Structures',
+    subcategories: [
+      { id: 'linear', name: '线性结构' },
+      { id: 'tree', name: '树结构' },
+      { id: 'advanced-tree', name: '高级树' },
+      { id: 'hash-set', name: '哈希与集合' },
+    ],
+  },
+  {
+    id: 'graphs',
+    name: '图论',
+    en: 'Graphs',
+    subcategories: [
+      { id: 'traversal', name: '图遍历与拓扑' },
+      { id: 'shortest-path', name: '最短路径' },
+      { id: 'mst', name: '最小生成树' },
+      { id: 'connectivity', name: '连通性' },
+      { id: 'flow', name: '网络流' },
+      { id: 'bipartite', name: '二分图' },
+    ],
+  },
+  {
+    id: 'dp',
+    name: '动态规划',
+    en: 'Dynamic Programming',
+    subcategories: [
+      { id: 'knapsack', name: '背包' },
+      { id: 'sequence', name: '序列' },
+      { id: 'interval', name: '区间' },
+      { id: 'linear', name: '线性递推' },
+      { id: 'grid', name: '网格路径' },
+    ],
+  },
+  {
+    id: 'strings',
+    name: '字符串',
+    en: 'Strings',
+    subcategories: [
+      { id: 'matching', name: '字符串匹配' },
+      { id: 'palindrome', name: '回文' },
+    ],
+  },
+  {
+    id: 'backtracking',
+    name: '回溯',
+    en: 'Backtracking',
+    subcategories: [
+      { id: 'permutation', name: '排列与组合' },
+      { id: 'chess', name: '棋盘' },
+      { id: 'subset', name: '子集与括号' },
+    ],
+  },
+  {
+    id: 'greedy',
+    name: '贪心',
+    en: 'Greedy',
+    subcategories: [
+      { id: 'interval', name: '区间调度' },
+      { id: 'huffman', name: '树与编码' },
+    ],
+  },
+  {
+    id: 'analysis',
+    name: '算法分析',
+    en: 'Analysis',
+    subcategories: [{ id: 'tools', name: '分析工具' }],
+  },
 ]
 
 export interface CatalogItem {
@@ -40,9 +135,11 @@ export interface CatalogItem {
   space?: string
   /** 输入形状：决定用哪个输入面板与后端参数模型 */
   inputKind?: 'array' | 'search' | 'tree-target' | 'brackets' | 'josephus' | 'graph' | 'text'
+  /** 大类下的细分专题 */
+  subcategory?: string
 }
 
-export const CATALOG: CatalogItem[] = [
+const CATALOG_ITEMS: CatalogItem[] = [
   {
     slug: 'bubble-sort',
     name: '冒泡排序',
@@ -600,6 +697,150 @@ export const CATALOG: CatalogItem[] = [
     inputKind: 'graph',
   },
   {
+    slug: 'bipartite-matching',
+    name: '二分图最大匹配',
+    en: 'Bipartite Matching',
+    category: 'graphs',
+    difficulty: 'advanced',
+    summary: '先染色分出左右两侧，再用增广路把匹配数做到最大。',
+    available: true,
+    time: 'O(VE)',
+    space: 'O(V)',
+    inputKind: 'graph',
+  },
+  {
+    slug: 'islands',
+    name: '岛屿数量',
+    en: 'Number of Islands',
+    category: 'graphs',
+    difficulty: 'intermediate',
+    summary: '网格里连在一起的 1 算一座岛，DFS/BFS 把整块陆地标记掉。',
+    available: true,
+    time: 'O(mn)',
+    space: 'O(mn)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'sliding-window-max',
+    name: '滑动窗口最大值',
+    en: 'Sliding Window Maximum',
+    category: 'array',
+    difficulty: 'advanced',
+    summary: '单调递减队列保存窗口内的候选下标，队头就是最大值。',
+    available: true,
+    time: 'O(n)',
+    space: 'O(k)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'longest-unique-substring',
+    name: '无重复字符的最长子串',
+    en: 'Longest Unique Substring',
+    category: 'array',
+    difficulty: 'intermediate',
+    summary: '滑动窗口 + last 出现位置，遇到重复就把左端跳到下一格。',
+    available: true,
+    time: 'O(n)',
+    space: 'O(字符集)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'max-subarray',
+    name: '最大子数组和',
+    en: 'Maximum Subarray',
+    category: 'array',
+    difficulty: 'intermediate',
+    summary: 'Kadane：每个位置决定接上前面还是从自己重新开始。',
+    available: true,
+    time: 'O(n)',
+    space: 'O(n)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'climbing-stairs',
+    name: '爬楼梯',
+    en: 'Climbing Stairs',
+    category: 'dp',
+    difficulty: 'beginner',
+    summary: '每次走 1 或 2 级，dp[n] = dp[n-1] + dp[n-2]。',
+    available: true,
+    time: 'O(n)',
+    space: 'O(n)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'house-robber',
+    name: '打家劫舍',
+    en: 'House Robber',
+    category: 'dp',
+    difficulty: 'intermediate',
+    summary: '不能偷相邻两间，dp[i] = max(dp[i-1], dp[i-2] + 当前金额)。',
+    available: true,
+    time: 'O(n)',
+    space: 'O(n)',
+    inputKind: 'array',
+  },
+  {
+    slug: 'coin-change',
+    name: '零钱兑换',
+    en: 'Coin Change',
+    category: 'dp',
+    difficulty: 'intermediate',
+    summary: '从 0 元开始逐元推 dp[x]，每种硬币都可以重复使用。',
+    available: true,
+    time: 'O(amount·k)',
+    space: 'O(amount)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'unique-paths',
+    name: '不同路径',
+    en: 'Unique Paths',
+    category: 'dp',
+    difficulty: 'intermediate',
+    summary: '网格里每次向右或向下，路径数等于上方和左方之和。',
+    available: true,
+    time: 'O(mn)',
+    space: 'O(mn)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'subsets',
+    name: '子集',
+    en: 'Subsets',
+    category: 'backtracking',
+    difficulty: 'intermediate',
+    summary: '每个节点记录当前子集，再决定后面的元素选或不选。',
+    available: true,
+    time: 'O(n·2^n)',
+    space: 'O(n)',
+    inputKind: 'array',
+  },
+  {
+    slug: 'generate-parentheses',
+    name: '括号生成',
+    en: 'Generate Parentheses',
+    category: 'backtracking',
+    difficulty: 'intermediate',
+    summary: '放左括号受 n 限制，放右括号要求右括号少于左括号。',
+    available: true,
+    time: 'O(4^n/√n)',
+    space: 'O(n)',
+    inputKind: 'text',
+  },
+  {
+    slug: 'lru-cache',
+    name: 'LRU 缓存',
+    en: 'LRU Cache',
+    category: 'data-structures',
+    difficulty: 'advanced',
+    summary: '命中就把键移到最前面，满了就淘汰最久未用的键。',
+    available: true,
+    time: 'O(1)',
+    space: 'O(capacity)',
+    inputKind: 'text',
+  },
+  {
     slug: 'time-complexity',
     name: '时间复杂度',
     en: 'Time Complexity',
@@ -633,6 +874,82 @@ export const CATALOG: CatalogItem[] = [
     space: '—',
   },
 ]
+
+const SUBCATEGORY_BY_SLUG: Record<string, string> = {
+  'bubble-sort': 'basic',
+  'selection-sort': 'basic',
+  'insertion-sort': 'basic',
+  'merge-sort': 'advanced',
+  'quick-sort': 'advanced',
+  'heap-sort': 'advanced',
+  'shell-sort': 'advanced',
+  'counting-sort': 'advanced',
+  'linear-search': 'linear',
+  'binary-search': 'binary',
+  'sliding-window-max': 'sliding-window',
+  'longest-unique-substring': 'sliding-window',
+  'max-subarray': 'subarray',
+  stack: 'linear',
+  queue: 'linear',
+  'linked-list': 'linear',
+  bst: 'tree',
+  'red-black-tree': 'tree',
+  'avl-tree': 'tree',
+  heap: 'tree',
+  trie: 'tree',
+  'segment-tree': 'advanced-tree',
+  'fenwick-tree': 'advanced-tree',
+  'hash-table': 'hash-set',
+  'union-find': 'hash-set',
+  'lru-cache': 'hash-set',
+  bfs: 'traversal',
+  dfs: 'traversal',
+  'topological-sort': 'traversal',
+  islands: 'traversal',
+  dijkstra: 'shortest-path',
+  'bellman-ford': 'shortest-path',
+  'floyd-warshall': 'shortest-path',
+  'a-star': 'shortest-path',
+  prim: 'mst',
+  kruskal: 'mst',
+  'tarjan-scc': 'connectivity',
+  'max-flow': 'flow',
+  'bipartite-matching': 'bipartite',
+  knapsack: 'knapsack',
+  lcs: 'sequence',
+  'edit-distance': 'sequence',
+  lis: 'sequence',
+  'matrix-chain': 'interval',
+  'longest-palindrome': 'interval',
+  'climbing-stairs': 'linear',
+  'house-robber': 'linear',
+  'coin-change': 'linear',
+  'unique-paths': 'grid',
+  kmp: 'matching',
+  'rabin-karp': 'matching',
+  manacher: 'palindrome',
+  permutations: 'permutation',
+  'combination-sum': 'permutation',
+  'n-queens': 'chess',
+  subsets: 'subset',
+  'generate-parentheses': 'subset',
+  'activity-selection': 'interval',
+  huffman: 'huffman',
+  'time-complexity': 'tools',
+  'space-complexity': 'tools',
+  'performance-comparison': 'tools',
+}
+
+export const CATALOG: CatalogItem[] = CATALOG_ITEMS.map((item) => ({
+  ...item,
+  subcategory: SUBCATEGORY_BY_SLUG[item.slug],
+}))
+
+export const subcategoriesFor = (category: CategoryId) =>
+  CATEGORIES.find((item) => item.id === category)?.subcategories ?? []
+
+export const subcategoryName = (category: CategoryId, subcategory?: string) =>
+  subcategoriesFor(category).find((item) => item.id === subcategory)?.name ?? ''
 
 export const findAlgorithm = (slug: string) => CATALOG.find((item) => item.slug === slug)
 

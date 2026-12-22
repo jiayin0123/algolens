@@ -77,6 +77,18 @@ ALLOWED_VARIABLES: dict[str, set[str]] = {
     "tarjan-scc": {"start", "nodes", "edges", "value", "disc", "low"},
     "max-flow": {"start", "nodes", "edges", "flow"},
     "a-star": {"start", "nodes", "edges", "value", "g", "h"},
+    "bipartite-matching": {"start", "nodes", "edges"},
+    "islands": {"value"},
+    "sliding-window-max": set(),
+    "longest-unique-substring": {"value"},
+    "max-subarray": {"value"},
+    "climbing-stairs": {"value"},
+    "house-robber": {"value"},
+    "coin-change": {"value"},
+    "unique-paths": {"value"},
+    "subsets": set(),
+    "generate-parentheses": set(),
+    "lru-cache": {"value"},
 }
 
 # 非数组类算法：自己声明参数形状
@@ -122,6 +134,18 @@ NON_ARRAY_CASES: dict[str, list[dict]] = {
     "tarjan-scc": [{"edges": "A-B,B-C,C-A,C-D,D-E,E-F,F-D", "start": "A"}],
     "max-flow": [{"edges": "S-A:3,S-B:2,A-B:1,A-T:2,B-T:3", "start": "S"}],
     "a-star": [{"edges": "A-B:1,A-C:4,B-C:2,B-D:5,C-D:1,D-E:3", "start": "A"}],
+    "bipartite-matching": [{"edges": "U1-V1,U1-V2,U2-V1,U2-V3,U3-V2", "start": "U1"}],
+    "islands": [{"text": "11000|11000|00100|00011"}],
+    "sliding-window-max": [{"text": "1,3,-1,-3,5,3,6,7|3"}],
+    "longest-unique-substring": [{"text": "abcabcbb"}],
+    "max-subarray": [{"text": "-2,1,-3,4,-1,2,1,-5,4"}],
+    "climbing-stairs": [{"text": "5"}],
+    "house-robber": [{"items": [2, 7, 9, 3, 1]}],
+    "coin-change": [{"text": "1,2,5|11"}],
+    "unique-paths": [{"text": "3,7"}],
+    "subsets": [{"items": [1, 2, 3]}],
+    "generate-parentheses": [{"text": "3"}],
+    "lru-cache": [{"text": "2|1,2,1,3,2,4"}],
 }
 
 # 节点类形态：集合字段叫 nodes，不是 items

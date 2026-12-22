@@ -95,3 +95,23 @@ def test_graph_results():
     assert "最大流是 5" in flow.steps[-1].description
     astar = run("a-star", edges="A-B:1,A-C:4,B-C:2,B-D:5,C-D:1,D-E:3", start="A")
     assert "总权重 7" in astar.steps[-1].description
+
+
+def test_leetcode_patterns():
+    matching = run("bipartite-matching", edges="U1-V1,U1-V2,U2-V1,U2-V3,U3-V2", start="U1")
+    assert "3 条边" in matching.steps[-1].description
+    islands = run("islands", text="11000|11000|00100|00011")
+    assert "3 座岛" in islands.steps[-1].description
+    window = run("sliding-window-max", text="1,3,-1,-3,5,3,6,7|3")
+    assert "[3, 3, 5, 5, 6, 7]" in window.steps[-1].description
+    assert "长度 3" in run("longest-unique-substring", text="abcabcbb").steps[-1].description
+    assert "最大子数组和是 6" in run("max-subarray", text="-2,1,-3,4,-1,2,1,-5,4").steps[-1].description
+    assert "8 种走法" in run("climbing-stairs", text="5").steps[-1].description
+    assert "最多能偷 12" in run("house-robber", items=[2, 7, 9, 3, 1]).steps[-1].description
+    assert "3 枚硬币" in run("coin-change", text="1,2,5|11").steps[-1].description
+    assert "28 条路径" in run("unique-paths", text="3,7").steps[-1].description
+    assert sum(step.event_type == "mark_sorted" for step in run("subsets", items=[1, 2, 3]).steps) == 8
+    assert sum(
+        step.event_type == "mark_sorted" for step in run("generate-parentheses", text="3").steps
+    ) == 5
+    assert "命中 1 次、未命中 5 次" in run("lru-cache", text="2|1,2,1,3,2,4").steps[-1].description

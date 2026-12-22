@@ -826,18 +826,28 @@ const rbColors = await page.evaluate(() => {
 })
 check('红黑树节点渲染红黑两色', rbColors.red && rbColors.black, JSON.stringify(rbColors))
 
-// 目录里能看到 50 个算法
+// 目录里能看到 62 个算法
 await page.goto(`${BASE}/algorithms`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1400)
 const catalogCount = await page.locator('a[href^="/algorithms/"]').count()
-check('算法库有 50 个算法', catalogCount === 50, `${catalogCount} 个`)
+check('算法库有 62 个算法', catalogCount === 62, `${catalogCount} 个`)
 
 // 新增分类与文本输入面板
 await page.goto(`${BASE}/algorithms?category=dp`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(800)
 check(
-  '动态规划分类有 6 个算法',
-  (await page.locator('a[href^="/algorithms/"]').count()) === 6,
+  '动态规划分类有 10 个算法',
+  (await page.locator('a[href^="/algorithms/"]').count()) === 10,
+)
+
+await page.goto(`${BASE}/algorithms?category=graphs`, { waitUntil: 'networkidle' })
+await page.waitForTimeout(800)
+check('图论分类显示专题筛选', (await page.locator('[data-subcategory-filter]').count()) === 1)
+await page.locator('[data-subcategory-filter]').getByRole('button', { name: /最短路径/ }).click()
+await page.waitForTimeout(300)
+check(
+  '图论 · 最短路径有 4 个算法',
+  (await page.locator('a[href^="/algorithms/"]').count()) === 4,
 )
 
 await page.goto(`${BASE}/algorithms/knapsack`, { waitUntil: 'networkidle' })
