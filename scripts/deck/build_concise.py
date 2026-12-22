@@ -168,7 +168,7 @@ label(slide, "为什么做")
 title(slide, "抽象的算法不直观，过一段时间就容易忘")
 text(slide, "逻辑复杂，难以理解；\n过一阵，只剩结论。", left=MARGIN, top=1.9,
      width=6.0, height=1.45, size=27, color=INK, bold=True, line_spacing=1.45)
-text(slide, "本产品旨在解决这个问题：\n展开算法过程，帮助深入理解各个算法的本质。",
+text(slide, "展开算法过程，\n帮助深入理解各个算法的本质。",
      left=MARGIN, top=3.65, width=6.1, height=1.3, size=21, color=INK2, line_spacing=1.5)
 card(slide, left=7.35, top=1.85, width=5.1, height=3.55, accent=True)
 text(slide, "面向谁", left=7.75, top=2.15, width=4.2, height=0.38,
@@ -208,7 +208,7 @@ picture(slide, "panel-playback.png", left=MARGIN, top=1.75, width=11.63, height=
 items = [
     ("播放 / 单步", "空格、← →"),
     ("回退 / 跳转", "直接到第 i 帧"),
-    ("事件筛选", "只看比较、交换"),
+    ("事件筛选", "关键步/交换/写入"),
     ("Python / C++", "代码区一键切换"),
 ]
 for index, (head, body) in enumerate(items):
@@ -218,7 +218,7 @@ for index, (head, body) in enumerate(items):
          size=20, color=INK, bold=True)
     text(slide, body, left=left + 0.23, top=4.22, width=2.25, height=0.32,
          size=16, color=INK3)
-text(slide, "C++ 是参考实现；逐帧行号高亮属于 Python 执行。", left=MARGIN, top=5.45,
+text(slide, "C++ 只作静态参考；行号高亮和点行跳转仅在 Python 下可用。", left=MARGIN, top=5.45,
      width=CONTENT_W, height=0.4, size=17, color=INK2)
 footer(slide, 4)
 
@@ -326,9 +326,9 @@ footer(slide, 9)
 # 10 总结
 slide = new_slide()
 label(slide, "总结")
-title(slide, "现在已经形成「看 → 练 → 延伸 → 回看」")
+title(slide, "现在已经形成「看 → 练 → 延伸 → 对照」")
 summary = [
-    ("看", "62 个算法，分类检索，逐帧回放"),
+    ("看", "62 个条目；59 个可执行算法逐帧回放"),
     ("练", "示例输入 + TODO 骨架"),
     ("延伸", "函数实验室 + 进程管理"),
     ("对照", "Python / C++ 参考代码"),
